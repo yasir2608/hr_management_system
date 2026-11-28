@@ -32,7 +32,7 @@ export function SetupChecklist({ compact = false }: { compact?: boolean }) {
       )}
       <div className="stack" style={{ gap: 8 }}>
         {checklist.steps.map((step) => (
-          <div key={step.key} className="row" style={{ padding: "6px 0", borderBottom: "1px solid #eff1f5" }}>
+          <div key={step.key} className="row" style={{ padding: "6px 0", borderBottom: "1px solid var(--line-soft, #eff1f5)" }}>
             <div>
               <strong>{step.status === "complete" ? "✓ " : ""}{step.label}</strong>
               <div className="tiny">

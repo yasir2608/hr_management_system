@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/lib/auth";
+import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 // Staff console theme (navy design), scoped to .staff so it never touches the company HRMS.
 import "./staff.css";
@@ -13,7 +14,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    // data-theme is set by the inline script before React hydrates, so React must not flag the difference.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>

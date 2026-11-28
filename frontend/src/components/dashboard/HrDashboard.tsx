@@ -53,7 +53,7 @@ export function HrDashboard() {
         </Panel>
         <Panel title="Attendance today" right={<Link className="btn soft" href="/attendance">Details</Link>}>
           <div className="row" style={{ justifyContent: "flex-start", gap: 18, padding: "4px 0 14px" }}>
-            <div className="ring" style={{ background: `conic-gradient(var(--blue) 0 ${attendance.percent}%, #e8edf4 ${attendance.percent}% 100%)` }}><b>{attendance.percent}%</b></div>
+            <div className="ring" style={{ background: `conic-gradient(var(--blue) 0 ${attendance.percent}%, var(--track, #e8edf4) ${attendance.percent}% 100%)` }}><b>{attendance.percent}%</b></div>
             <div>
               <b style={{ fontSize: 21 }}>{attendance.checked_in} <span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>of {attendance.expected}</span></b>
               <div className="muted">team members checked in</div>

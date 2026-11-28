@@ -89,7 +89,7 @@ export function NotificationBell() {
           {items === null ? <div className="tiny" style={{ padding: 12 }}>Loading…</div> : items.length === 0 ? <div className="tiny" style={{ padding: 12 }}>Nothing new. You are all caught up.</div> : (
             <div style={{ maxHeight: 380, overflowY: "auto" }}>
               {items.map((item) => (
-                <button key={item.id} onClick={() => void openItem(item)} style={{ borderRadius: 0, borderBottom: "1px solid var(--line)", background: item.read ? "transparent" : "#f5f9ff" }}>
+                <button key={item.id} onClick={() => void openItem(item)} style={{ borderRadius: 0, borderBottom: "1px solid var(--line)", background: item.read ? "transparent" : "var(--info-bg, #f5f9ff)" }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
                     {!item.read && <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: 4, background: "var(--blue)", marginTop: 6, flex: "none" }} />}
                     <div style={{ minWidth: 0 }}>

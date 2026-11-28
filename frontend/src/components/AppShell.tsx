@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { inItem, navGroups, type NavItem } from "./nav";
 import { NotificationBell } from "./NotificationBell";
 import { SearchBox } from "./SearchBox";
+import { ThemeToggle } from "./ThemeToggle";
 import { humanize, initials } from "./ui";
 
 const ROLE_NAMES: Record<string, string> = {
@@ -149,6 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="topright" style={{ position: "relative" }}>
             <SearchBox />
             <span className="env">Demo environment</span>
+            <ThemeToggle />
             <NotificationBell />
             <button className="userbtn" onClick={() => setMenuOpen((open) => !open)} aria-haspopup="menu" aria-expanded={menuOpen}>
               <span className="avatar small">{initials(user.name)}</span>
