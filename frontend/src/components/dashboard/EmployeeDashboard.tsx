@@ -116,7 +116,7 @@ export function EmployeeDashboard() {
           </div>
           <div className="employee-carousel-track" ref={actionCarouselRef} onScroll={syncActionCard}>
             <article className="employee-action-slide employee-shift-slide" role="group" aria-roledescription="slide" aria-label="1 of 2: Shift progress">
-              <div className="employee-shift-meter" style={{ background: `conic-gradient(var(--blue) ${attendance?.enabled ? shiftProgress : 0}%, #e5ebf4 0)` }} role="progressbar" aria-label="Shift completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={attendance?.enabled ? shiftProgress : 0}>
+              <div className="employee-shift-meter" style={{ background: `conic-gradient(var(--blue) ${attendance?.enabled ? shiftProgress : 0}%, var(--track, #e5ebf4) 0)` }} role="progressbar" aria-label="Shift completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={attendance?.enabled ? shiftProgress : 0}>
                 <div><strong>{attendance?.enabled ? `${shiftProgress}%` : "—"}</strong><small>of shift</small></div>
               </div>
               <div className="employee-shift-copy">

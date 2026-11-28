@@ -85,7 +85,7 @@ export default function NotificationsPage() {
         {!data ? <div className="empty">Loading…</div> : data.data.length === 0 ? <EmptyState icon="🔔" title={filter === "unread" ? "No unread notifications" : "No notifications yet"}>Approvals, decisions, payslips and tasks for you will appear here.</EmptyState> : (
           <div>
             {data.data.map((item) => (
-              <div key={item.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "13px 16px", borderTop: "1px solid var(--line)", background: item.read ? undefined : "#f5f9ff" }}>
+              <div key={item.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "13px 16px", borderTop: "1px solid var(--line)", background: item.read ? undefined : "var(--info-bg, #f5f9ff)" }}>
                 <span aria-label={item.read ? "Read" : "Unread"} style={{ width: 8, height: 8, borderRadius: 4, background: item.read ? "transparent" : "var(--blue)", flex: "none" }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: item.read ? 500 : 650 }}>{item.title} {item.action_required && (item.resolved ? <Badge tone="green" label="Done" /> : <Badge tone="amber" label="Action needed" />)}</div>

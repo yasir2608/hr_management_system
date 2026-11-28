@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { APP_URL } from "@/lib/portal";
+import { ThemeToggle } from "./ThemeToggle";
 import { initials } from "./ui";
 
 export const platformNav = [
@@ -70,6 +71,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
           <div className="crumb">Staff console</div>
           <div className="topright">
             <span className="env">{user.platform_role === "ops" ? "Operations" : "Support"}</span>
+            <ThemeToggle />
             <span className="avatar">{initials(user.name)}</span>
             <button className="btn" onClick={() => void signOut()}>Sign out</button>
           </div>

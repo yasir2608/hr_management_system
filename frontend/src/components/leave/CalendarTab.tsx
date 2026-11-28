@@ -54,7 +54,7 @@ export function CalendarTab() {
                 <th style={{ width: 170 }}>Person</th>
                 {days.map((day) => {
                   const weekday = new Date(`${month}-${String(day).padStart(2, "0")}T00:00:00`).getDay();
-                  return <th key={day} style={{ padding: "8px 2px", textAlign: "center", width: 26, color: weekday === 0 || weekday === 6 ? "#b8c1d1" : undefined }}>{day}</th>;
+                  return <th key={day} style={{ padding: "8px 2px", textAlign: "center", width: 26, color: weekday === 0 || weekday === 6 ? "var(--faint-2, #b8c1d1)" : undefined }}>{day}</th>;
                 })}
               </tr>
             </thead>
