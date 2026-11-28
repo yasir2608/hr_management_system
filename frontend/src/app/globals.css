@@ -347,6 +347,9 @@ textarea.input{min-height:80px;resize:vertical}
 .employee-dashboard .employee-shift-copy p,.employee-dashboard .employee-leave-slide p{margin:0 0 10px;color:var(--muted);font-size:11px}
 .employee-dashboard .employee-shift-copy .btn,.employee-dashboard .employee-leave-slide .btn{padding:8px 11px;font-size:11px}
 .employee-dashboard .employee-shift-copy .btn span,.employee-dashboard .employee-leave-slide .btn span{margin-left:6px}
+.employee-dashboard .employee-shift-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.employee-dashboard .employee-break-button{background:#fff;border-color:#d9e2ef;color:#33445e}
+.employee-dashboard .employee-break-button svg{width:14px;height:14px}
 .employee-dashboard .employee-leave-slide{align-items:flex-start;flex-direction:column;justify-content:center;gap:8px;background:linear-gradient(110deg,#effaf5,#f9fcfa 72%)}
 .employee-dashboard .employee-leave-heading{display:flex;align-items:center;gap:10px}
 .employee-dashboard .employee-leave-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#dff4e9;color:#16845b;font-size:18px}

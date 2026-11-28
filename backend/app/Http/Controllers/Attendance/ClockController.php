@@ -45,6 +45,20 @@ class ClockController extends Controller
         ]);
     }
 
+    public function breakStart(): JsonResponse
+    {
+        $employee = $this->employee();
+        $this->clock->startBreak($employee);
+        return response()->json([...$this->clock->status($employee), 'message' => 'Break started.']);
+    }
+
+    public function breakEnd(): JsonResponse
+    {
+        $employee = $this->employee();
+        $this->clock->endBreak($employee);
+        return response()->json([...$this->clock->status($employee), 'message' => 'Break ended.']);
+    }
+
     private function employee(): Employee
     {
         return $this->access->employee()?->load('location') ?? abort(404, 'Your account is not linked to an employee record.');

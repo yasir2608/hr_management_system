@@ -78,6 +78,13 @@ class Clock
             throw ValidationException::withMessages(['clock' => 'You are not clocked in.']);
         }
 
+        if ($open->break_started_at !== null) {
+            $open->forceFill([
+                'break_seconds' => (int) $open->break_seconds + (int) $open->break_started_at->diffInSeconds(now()),
+                'break_started_at' => null,
+            ])->save();
+        }
+
         $open->forceFill([
             ...self::stamp('clock_out', $this->timezone($employee)),
             'clock_out_ip' => $request->ip(),
@@ -86,6 +93,30 @@ class Clock
 
         Activity::record('attendance.clocked_out', "{$employee->fullName()} clocked out", $open);
 
+        return $open;
+    }
+
+    public function startBreak(Employee $employee): AttendanceRecord
+    {
+        $this->ensureEnabled();
+        $open = $this->openShift($employee);
+        if ($open === null) throw ValidationException::withMessages(['break' => 'Clock in before starting a break.']);
+        if ($open->break_started_at !== null) throw ValidationException::withMessages(['break' => 'Your break is already in progress.']);
+        $open->forceFill(['break_started_at' => now()])->save();
+        Activity::record('attendance.break_started', "{$employee->fullName()} started a break", $open);
+        return $open;
+    }
+
+    public function endBreak(Employee $employee): AttendanceRecord
+    {
+        $this->ensureEnabled();
+        $open = $this->openShift($employee);
+        if ($open === null || $open->break_started_at === null) throw ValidationException::withMessages(['break' => 'There is no break in progress.']);
+        $open->forceFill([
+            'break_seconds' => (int) $open->break_seconds + (int) $open->break_started_at->diffInSeconds(now()),
+            'break_started_at' => null,
+        ])->save();
+        Activity::record('attendance.break_ended', "{$employee->fullName()} ended a break", $open);
         return $open;
     }
 
@@ -116,6 +147,8 @@ class Clock
             'work_date' => $record->work_date?->toDateString(),
             'clock_out_local' => $record->localClockOut()?->format('Y-m-d H:i'),
             'minutes' => $record->minutes(),
+            'on_break' => $record->break_started_at !== null,
+            'break_started_local' => $record->break_started_at?->setTimezone($timezone)->format('Y-m-d H:i'),
             'source' => $record->source,
             'note' => $record->note,
         ];
