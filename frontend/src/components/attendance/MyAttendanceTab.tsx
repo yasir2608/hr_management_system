@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ApprovalDetail, approvalStatus } from "@/components/approvals/ApprovalDetail";
 import { Banner, Field, formatDate, Modal, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import type { Shift } from "./attendance";
+import type { Day, Shift } from "./attendance";
 import { MonthView } from "./MonthView";
 
 type Correction = {
   id: string;
+  kind: "missed_shift" | "missed_clock_out" | "time_fix";
   work_date: string;
   reason: string;
   status: string;
@@ -18,6 +19,10 @@ type Correction = {
 };
 
 const time = (value: string | null) => (value ? value.slice(11, 16) : "—");
+
+const KIND: Record<Correction["kind"], string> = { missed_shift: "Missed punch", missed_clock_out: "Missed clock-out", time_fix: "Fix times" };
+
+const today = () => new Date().toLocaleDateString("en-CA");
 
 export function MyAttendanceTab() {
   const [form, setForm] = useState<{ attendance_record_id: string | null; work_date: string; clock_in: string; clock_out: string; clock_out_next_day: boolean; reason: string } | null>(null);
@@ -55,20 +60,38 @@ export function MyAttendanceTab() {
     setForm({ attendance_record_id: shift.id, work_date: shift.work_date ?? shift.clock_in_local.slice(0, 10), clock_in: shift.clock_in_local.slice(11, 16), clock_out: shift.clock_out_local?.slice(11, 16) ?? "", clock_out_next_day: false, reason: "" });
   };
 
+  /** A whole day with no punch at all: ask to add the shift. */
+  const reportMissed = (date: string) => {
+    setError(null);
+    setForm({ attendance_record_id: null, work_date: date, clock_in: "09:00", clock_out: date === today() ? "" : "17:00", clock_out_next_day: false, reason: "" });
+  };
+
+  const action = (day: Day, shift: Shift | null) => {
+    if (shift) {
+      const missingOut = !shift.clock_out_local && day.status === "missing_clock_out";
+      return <button className="btn" onClick={() => ask(shift)}>{missingOut ? "Report missed clock-out" : "Fix times"}</button>;
+    }
+    if (day.status === "absent" || day.status === "not_clocked_in") {
+      return <button className="btn" onClick={() => reportMissed(day.date)}>Report missed punch</button>;
+    }
+    return null;
+  };
+
   return (
     <div className="stack">
       {notice && <Banner tone="success">{notice}</Banner>}
       <div className="row">
-        <span className="muted">Something wrong or missing? Ask for a correction; your manager reviews it.</span>
-        <button className="btn" onClick={() => { setError(null); setForm({ attendance_record_id: null, work_date: new Date().toISOString().slice(0, 10), clock_in: "09:00", clock_out: "17:00", clock_out_next_day: false, reason: "" }); }}>Add a missing shift</button>
+        <span className="muted">Clocked in or out at the wrong time, or forgot to punch? Ask for a fix; your manager reviews it.</span>
+        <button className="btn" onClick={() => reportMissed(today())}>Report a missed punch</button>
       </div>
-      <MonthView key={refresh} path="/me/attendance" title="My shifts" extraColumn={(shift) => <button className="btn" onClick={() => ask(shift)}>Ask for correction</button>} />
+      <MonthView key={refresh} path="/me/attendance" title="My shifts" extraColumn={action} />
       {corrections.length > 0 && (
         <Panel title="My correction requests" bodyless>
-          <Table headers={["Date", "Recorded", "Requested", "Status", ""]}>
+          <Table headers={["Date", "Request", "Recorded", "Requested", "Status", ""]}>
             {corrections.map((correction) => (
               <tr key={correction.id}>
                 <td>{formatDate(correction.work_date)}</td>
+                <td>{KIND[correction.kind] ?? "Correction"}</td>
                 <td>{correction.original.clock_in ? `${time(correction.original.clock_in)} – ${time(correction.original.clock_out)}` : "Nothing recorded"}</td>
                 <td>{time(correction.requested.clock_in)} – {time(correction.requested.clock_out)}</td>
                 <td>{approvalStatus[correction.status] ?? correction.status}</td>
@@ -80,13 +103,13 @@ export function MyAttendanceTab() {
       )}
       {open && <Modal title="Correction request" onClose={() => setOpen(null)}><ApprovalDetail id={open} onChanged={() => void load()} /></Modal>}
       {form && (
-        <Modal title={form.attendance_record_id ? "Ask for a correction" : "Add a missing shift"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><Button className="btn primary" onClick={() => send()}>Send to my manager</Button></>}>
+        <Modal title={form.attendance_record_id ? "Fix clock-in and clock-out times" : "Report a missed punch"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><Button className="btn primary" onClick={() => send()}>Send to my manager</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             <Field label="Date" error={error?.errors.work_date?.[0]}><input className="input" type="date" value={form.work_date} disabled={!!form.attendance_record_id} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></Field>
             <span />
             <Field label="Clock-in (local time)" error={error?.errors.clock_in?.[0]}><input className="input" type="time" value={form.clock_in} onChange={(event) => setForm({ ...form, clock_in: event.target.value })} /></Field>
-            <Field label="Clock-out (local time)" optional error={error?.errors.clock_out?.[0]}><input className="input" type="time" value={form.clock_out} onChange={(event) => setForm({ ...form, clock_out: event.target.value })} /></Field>
+            <Field label="Clock-out (local time)" optional={form.work_date === today()} required={form.work_date !== today()} hint={form.work_date === today() ? "Leave empty if you are still working." : undefined} error={error?.errors.clock_out?.[0]}><input className="input" type="time" value={form.clock_out} onChange={(event) => setForm({ ...form, clock_out: event.target.value })} /></Field>
             <label className="checkrow field full"><input type="checkbox" checked={form.clock_out_next_day} onChange={(event) => setForm({ ...form, clock_out_next_day: event.target.checked })} /> The clock-out was the next day (night shift)</label>
             <Field label="What happened" required full error={error?.errors.reason?.[0] ?? error?.errors.attendance_record_id?.[0]}><textarea className="input" value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} /></Field>
           </div>

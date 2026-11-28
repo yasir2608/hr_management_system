@@ -130,9 +130,9 @@ function AddEmployeePage() {
                 {teams.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </Field>
-            <Field label="Manager" optional error={err("manager_id")}>
+            <Field label="Manager" required hint="Everyone has one manager, except the one person at the top of the company." error={err("manager_id")}>
               <select value={form.manager_id} onChange={set("manager_id")}>
-                <option value="">None</option>
+                <option value="">No manager (top of the company)</option>
                 {options.managers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </Field>

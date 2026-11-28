@@ -59,7 +59,7 @@ class SubmitLeaveRequest
             throw ValidationException::withMessages($errors);
         }
 
-        $days = $this->workingDays->count($start, $end, $startHalf, $endHalf);
+        $days = $this->workingDays->count($start, $end, $startHalf, $endHalf, $employee->current_location_id);
 
         if ($days <= 0) {
             throw ValidationException::withMessages(['start_date' => 'These dates contain no working days.']);

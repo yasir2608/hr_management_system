@@ -60,6 +60,10 @@ class PreferencesController extends Controller
         return [
             ...$preferences->only(['leave_year_start_month', 'half_day_leave_allowed', 'insufficient_balance_rule', 'attendance_enabled', 'standard_hours_per_day', 'attendance_allowed_networks', 'attendance_restriction_message']),
             'attendance_restriction' => $preferences->attendance_restriction ?? 'none',
+            'attendance_started_on' => $preferences->attendance_started_on?->toDateString(),
+            'shift_start_time' => $preferences->shift()['start'] ?? null,
+            'shift_end_time' => $preferences->shift()['end'] ?? null,
+            'late_grace_minutes' => (int) ($preferences->late_grace_minutes ?? 0),
             'status' => match (true) {
                 $preferences->confirmed_at !== null => 'confirmed',
                 $preferences->skipped_at !== null => 'skipped',

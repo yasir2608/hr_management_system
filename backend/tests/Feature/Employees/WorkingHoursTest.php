@@ -52,10 +52,10 @@ class WorkingHoursTest extends TestCase
     {
         $hr = $this->memberWithRole(Role::HR_ADMIN);
 
-        $this->inCompany($hr)->postJson('/api/employees', $this->newEmployee(['work_email' => 'b@example.com', 'working_hours_per_day' => 4]))
+        $first = $this->inCompany($hr)->postJson('/api/employees', $this->newEmployee(['work_email' => 'b@example.com', 'working_hours_per_day' => 4]))
             ->assertCreated()
-            ->assertJsonPath('employee.current_working_hours_per_day', 4);
-        $this->inCompany($hr)->postJson('/api/employees', $this->newEmployee(['work_email' => 'c@example.com', 'working_hours_per_day' => 9.5]))
+            ->assertJsonPath('employee.current_working_hours_per_day', 4)->json('employee.id');
+        $this->inCompany($hr)->postJson('/api/employees', $this->newEmployee(['work_email' => 'c@example.com', 'working_hours_per_day' => 9.5, 'manager_id' => $first]))
             ->assertCreated()
             ->assertJsonPath('employee.current_working_hours_per_day', 9.5);
     }

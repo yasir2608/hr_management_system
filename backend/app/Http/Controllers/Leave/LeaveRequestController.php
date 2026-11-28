@@ -193,7 +193,7 @@ class LeaveRequestController extends Controller
     {
         $data = $request->validate(['start_date' => ['required', 'date'], 'end_date' => ['required', 'date', 'after_or_equal:start_date'], 'start_half' => ['boolean'], 'end_half' => ['boolean']]);
 
-        return response()->json(['days' => $workingDays->count($data['start_date'], $data['end_date'], (bool) ($data['start_half'] ?? false), (bool) ($data['end_half'] ?? false))]);
+        return response()->json(['days' => $workingDays->count($data['start_date'], $data['end_date'], (bool) ($data['start_half'] ?? false), (bool) ($data['end_half'] ?? false), $this->access->employee()?->current_location_id)]);
     }
 
     /**

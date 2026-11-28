@@ -45,11 +45,64 @@ class EmployeeRecord
         ]);
     }
 
+    /**
+     * Every employee has exactly one manager, except one person: the top of the company.
+     * A manager must still work here, and reporting lines cannot go round in a loop.
+     *
+     * @param  Employee|null  $employee  null for someone being added
+     */
+    public function ensureValidManager(?Employee $employee, ?string $managerId): void
+    {
+        if ($managerId === null) {
+            $top = self::topOfCompany($employee);
+
+            if ($top !== null) {
+                throw ValidationException::withMessages(['manager_id' => "Choose a manager. Only the person at the top of the company can be without one, and that is {$top->fullName()}."]);
+            }
+
+            return;
+        }
+
+        $manager = Employee::query()->find($managerId);
+
+        if ($manager === null) {
+            throw ValidationException::withMessages(['manager_id' => 'Choose a manager from this company.']);
+        }
+
+        if ($manager->current_status === Employee::STATUS_ENDED) {
+            throw ValidationException::withMessages(['manager_id' => "{$manager->fullName()} no longer works here. Choose a current employee."]);
+        }
+
+        if ($employee === null) {
+            return;
+        }
+
+        $seen = [];
+        for ($above = $manager; $above !== null && ! isset($seen[$above->id]); $above = $above->manager) {
+            if ($above->current_manager_id === $employee->id) {
+                throw ValidationException::withMessages(['manager_id' => "{$manager->fullName()} already reports to {$employee->fullName()}, directly or through others. Reporting lines cannot go round in a loop."]);
+            }
+            $seen[$above->id] = true;
+        }
+    }
+
+    /**
+     * The current employee without a manager (other than the one given), if there is one.
+     */
+    public static function topOfCompany(?Employee $except = null): ?Employee
+    {
+        return Employee::query()->whereNull('current_manager_id')->where('current_status', '!=', Employee::STATUS_ENDED)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->id))
+            ->orderBy('start_date')->first();
+    }
+
     public function changeManager(Employee $employee, ?string $managerId, string $effectiveFrom, ?string $reason = null, ?User $actor = null): ?EmployeeManagerHistory
     {
         if ($managerId === $employee->id) {
             throw ValidationException::withMessages(['manager_id' => 'An employee cannot be their own manager.']);
         }
+
+        $this->ensureValidManager($employee, $managerId);
 
         if ($managerId === null) {
             $this->closeCurrent(EmployeeManagerHistory::class, $employee, $effectiveFrom);

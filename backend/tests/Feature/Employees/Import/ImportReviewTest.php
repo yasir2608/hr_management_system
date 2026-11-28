@@ -26,7 +26,7 @@ class ImportReviewTest extends TestCase
 
     public function test_an_inline_fix_makes_the_row_ready(): void
     {
-        $this->inCompany()->patchJson("/api/employee-imports/{$this->importId}/rows/3", ['values' => ['last_name' => 'Williams', 'start_date' => '2025-04-01', 'tax_id' => 'CE123456A']])
+        $this->inCompany()->patchJson("/api/employee-imports/{$this->importId}/rows/3", ['values' => ['last_name' => 'Williams', 'start_date' => '2025-04-01', 'tax_id' => 'CE123456A', 'manager_email' => 'ava@example.com']])
             ->assertOk()
             ->assertJsonPath('ready_count', 2)
             ->assertJsonPath('error_count', 0)

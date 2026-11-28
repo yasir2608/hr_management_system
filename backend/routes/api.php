@@ -12,6 +12,7 @@ use App\Http\Controllers\Approvals\ApprovalController;
 use App\Http\Controllers\Approvals\ApprovalInboxController;
 use App\Http\Controllers\Attendance\AttendanceExceptionController;
 use App\Http\Controllers\Attendance\AttendanceHistoryController;
+use App\Http\Controllers\Attendance\AttendanceSettingsController;
 use App\Http\Controllers\Attendance\ClockController;
 use App\Http\Controllers\Attendance\CorrectionController;
 use App\Http\Controllers\Auth\AcceptInvitationController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Company\CompanyBillingController;
 use App\Http\Controllers\Company\CompanyProfileController;
 use App\Http\Controllers\Company\CurrentCompanyController;
+use App\Http\Controllers\Company\HolidayController;
 use App\Http\Controllers\Company\PayrollCountryController;
 use App\Http\Controllers\Company\PreferencesController;
 use App\Http\Controllers\Company\RegionalSettingsController;
@@ -191,6 +193,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::apiResource('departments', DepartmentController::class)->only(['store', 'update', 'destroy']);
             Route::apiResource('teams', TeamController::class)->only(['store', 'update', 'destroy']);
         });
+
+        // Work shift, late grace period and holidays: owners and HR (attendance settings).
+        Route::get('/attendance/settings', [AttendanceSettingsController::class, 'show'])->middleware('permission:attendance.manage,company.settings.manage');
+        Route::put('/attendance/settings', [AttendanceSettingsController::class, 'update'])->middleware('permission:attendance.manage,company.settings.manage');
+        Route::get('/company/holidays', [HolidayController::class, 'index'])->middleware('permission:attendance.view,attendance.manage,company.settings.view,company.settings.manage');
+        Route::post('/company/holidays', [HolidayController::class, 'store'])->middleware('permission:attendance.manage,company.settings.manage');
+        Route::delete('/company/holidays/{holiday}', [HolidayController::class, 'destroy'])->middleware('permission:attendance.manage,company.settings.manage')->whereUlid('holiday');
 
         // Lists used by forms and filters across the app.
         Route::middleware('permission:company.settings.view,company.settings.manage,employees.view,users.view')->group(function (): void {

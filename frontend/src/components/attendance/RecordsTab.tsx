@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Badge, EmptyState, formatDate, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import { hours, timeOf, type Shift } from "./attendance";
+import { DayBadges } from "./MonthView";
 
 /** Records of the people within the viewer's attendance scope. */
 export function RecordsTab() {
@@ -33,8 +34,8 @@ export function RecordsTab() {
       bodyless
     >
       {result && result.data.length === 0 ? <EmptyState icon="◷" title="No records in this period" /> : (
-        <Table headers={["Employee", "Date", "In", "Out", "Time", "Time zone"]}>
-          {!result && <SkeletonRows rows={6} cols={6} />}
+        <Table headers={["Employee", "Date", "In", "Out", "Time", "Day", "Time zone"]}>
+          {!result && <SkeletonRows rows={6} cols={7} />}
           {result?.data.map((shift) => (
             <tr key={shift.id}>
               <td>{shift.employee && <Person name={shift.employee.full_name} />}</td>
@@ -42,6 +43,7 @@ export function RecordsTab() {
               <td>{timeOf(shift.clock_in_local)}</td>
               <td>{shift.clock_out_local ? timeOf(shift.clock_out_local) : <Badge tone="amber" label="Still clocked in" />}</td>
               <td>{hours(shift.minutes)}</td>
+              <td>{shift.day_status ? <DayBadges day={{ status: shift.day_status, tags: shift.tags ?? [], short_by_minutes: shift.short_by_minutes ?? 0, late_by_minutes: shift.late_by_minutes ?? 0, left_early_by_minutes: shift.left_early_by_minutes ?? 0, holiday: null, leave: null }} /> : "—"}</td>
               <td className="tiny">{shift.clock_in_timezone}</td>
             </tr>
           ))}

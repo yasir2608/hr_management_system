@@ -2,6 +2,7 @@
 
 namespace App\Employees\Import;
 
+use App\Employees\EmployeeRecord;
 use App\Employees\EmployeeRules;
 use App\Models\Department;
 use App\Models\Employee;
@@ -75,6 +76,22 @@ class ImportValidator
             $manager = strtolower((string) ($row['values']['manager_email'] ?? ''));
             if ($manager !== '' && ($rows[$index]['errors']['manager_email'] ?? null) === 'No employee has this work email.' && isset($emailsInFile[$manager]) && $emailsInFile[$manager] < $row['row']) {
                 unset($rows[$index]['errors']['manager_email']);
+            }
+        }
+
+        // Everyone needs a manager except the one person at the top of the company.
+        $top = EmployeeRecord::topOfCompany();
+        $topRow = null;
+        foreach ($rows as $index => $row) {
+            if ($row['excluded'] || trim((string) ($row['values']['manager_email'] ?? '')) !== '') {
+                continue;
+            }
+            if ($top !== null) {
+                $rows[$index]['errors']['manager_email'] ??= "Give the manager's work email. Only the top of the company can be without one, and that is {$top->fullName()}.";
+            } elseif ($topRow !== null) {
+                $rows[$index]['errors']['manager_email'] ??= "Give the manager's work email. Only one person can be without a manager, and row {$topRow} already is.";
+            } else {
+                $topRow = $row['row'];
             }
         }
 

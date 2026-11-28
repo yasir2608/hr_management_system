@@ -5,6 +5,7 @@ import { MyAttendanceTab } from "@/components/attendance/MyAttendanceTab";
 import { RecordsTab } from "@/components/attendance/RecordsTab";
 import { ExceptionsTab } from "@/components/attendance/ExceptionsTab";
 import { CorrectionsTab } from "@/components/attendance/CorrectionsTab";
+import { ShiftSettingsTab } from "@/components/attendance/ShiftSettingsTab";
 import { Guard } from "@/components/Guard";
 import { PageHead } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +18,7 @@ const tabs: TabDef[] = [
   { key: "records", label: "Records", permissions: ["attendance.view", "attendance.manage"], render: () => <RecordsTab /> },
   { key: "exceptions", label: "Exceptions", permissions: ["attendance.view", "attendance.manage"], render: () => <ExceptionsTab /> },
   { key: "corrections", label: "Corrections", permissions: ["attendance.view", "attendance.corrections.approve"], render: () => <CorrectionsTab /> },
+  { key: "settings", label: "Shift & holidays", permissions: ["attendance.manage", "company.settings.manage"], render: () => <ShiftSettingsTab /> },
 ];
 
 function AttendancePage() {
@@ -45,7 +47,7 @@ function AttendancePage() {
 
 export default function Page() {
   return (
-    <Guard permissions={["self.attendance.clock", "attendance.view", "attendance.manage"]}>
+    <Guard permissions={["self.attendance.clock", "attendance.view", "attendance.manage", "company.settings.manage"]}>
       <AttendancePage />
     </Guard>
   );

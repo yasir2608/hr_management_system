@@ -122,8 +122,9 @@ class DemoSeeder extends Seeder
         // [number, first, last, title, department, location, country, status, user email, manager number]
         $people = [
             ['NS-000', 'Sarah', 'Ahmed', 'Managing director', 'Leadership', $london, 'GB', 'active', 'sarah@northstar.example', null],
-            ['NS-001', 'Ava', 'Thompson', 'Product designer', 'Design', $london, 'GB', 'active', 'ava@northstar.example', 'NS-002'],
+            // Managers come before the people who report to them.
             ['NS-002', 'Noah', 'Williams', 'Engineering lead', 'Engineering', $london, 'GB', 'active', 'noah@northstar.example', 'NS-000'],
+            ['NS-001', 'Ava', 'Thompson', 'Product designer', 'Design', $london, 'GB', 'active', 'ava@northstar.example', 'NS-002'],
             ['NS-003', 'Mia', 'Chen', 'People partner', 'People', $newYork, 'US', 'active', null, 'NS-000'],
             ['NS-004', 'Oliver', 'Khan', 'Software engineer', 'Engineering', $lahore, 'PK', 'onboarding', null, 'NS-002'],
             ['NS-005', 'Amara', 'Lewis', 'Account manager', 'Customer team', $newYork, 'US', 'on_leave', null, 'NS-000'],

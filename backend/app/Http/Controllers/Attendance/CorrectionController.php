@@ -8,6 +8,7 @@ use App\Attendance\Clock;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceCorrection;
 use App\Models\AttendanceRecord;
+use App\Models\CompanyPreference;
 use App\Support\Activity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,22 @@ class CorrectionController extends Controller
             : null;
 
         $timezone = $record?->clock_in_timezone ?? $this->clock->timezone($employee);
+        $isToday = $data['work_date'] === now($this->clock->timezone($employee))->toDateString();
+
+        // One shift a day (unless the company allows more): a missed punch on a day that has a shift is a fix of that shift.
+        if ($record === null && ! CompanyPreference::current()->allow_multiple_clock_ins && AttendanceRecord::query()->where('employee_id', $employee->id)->where('work_date', $data['work_date'])->exists()) {
+            throw ValidationException::withMessages(['work_date' => 'There is already a shift on this day. Ask to correct that shift instead.']);
+        }
+
+        if ($record === null && AttendanceCorrection::query()->where('employee_id', $employee->id)->whereNull('attendance_record_id')->where('work_date', $data['work_date'])
+            ->whereIn('status', [AttendanceCorrection::STATUS_PENDING, AttendanceCorrection::STATUS_INFO_REQUESTED])->exists()) {
+            throw ValidationException::withMessages(['work_date' => 'A missed punch for this day is already waiting for a decision.']);
+        }
+
+        // A past day needs both times; only today's shift can be left open (still working).
+        if (! isset($data['clock_out']) && ! $isToday) {
+            throw ValidationException::withMessages(['clock_out' => 'Enter the time you finished work.']);
+        }
         $in = Carbon::createFromFormat('Y-m-d H:i', "{$data['work_date']} {$data['clock_in']}", $timezone);
         $out = isset($data['clock_out']) ? Carbon::createFromFormat('Y-m-d H:i', "{$data['work_date']} {$data['clock_out']}", $timezone) : null;
 
@@ -72,6 +89,11 @@ class CorrectionController extends Controller
             ]);
 
             $approval = $approvals->submit($correction, 'attendance_correction', $request->user(), $employee, "Attendance correction for {$employee->fullName()}", [
+                'type' => match (self::kind($correction)) {
+                    'missed_shift' => 'Missed punch: no shift recorded',
+                    'missed_clock_out' => 'Missed punch: no clock-out recorded',
+                    default => 'Fix recorded times',
+                },
                 'date' => $data['work_date'],
                 'recorded' => $record ? $this->span($record->localClockIn(), $record->localClockOut()) : 'Nothing recorded',
                 'requested' => $this->span($in, $out),
@@ -134,11 +156,24 @@ class CorrectionController extends Controller
 
         return [
             ...$correction->only(['id', 'attendance_record_id', 'reason', 'status', 'approval_request_id', 'created_at', 'applied_at']),
+            'kind' => self::kind($correction),
             'work_date' => $correction->work_date->toDateString(),
             'timezone' => $tz,
             'original' => ['clock_in' => $local($correction->original_clock_in_at), 'clock_out' => $local($correction->original_clock_out_at)],
             'requested' => ['clock_in' => $local($correction->requested_clock_in_at), 'clock_out' => $local($correction->requested_clock_out_at)],
         ];
+    }
+
+    /**
+     * What the employee asked for: a whole missed shift, a missed clock-out, or a change of recorded times.
+     */
+    public static function kind(AttendanceCorrection $correction): string
+    {
+        return match (true) {
+            $correction->original_clock_in_at === null => 'missed_shift',
+            $correction->original_clock_out_at === null => 'missed_clock_out',
+            default => 'time_fix',
+        };
     }
 
     private function span(?\DateTimeInterface $in, ?\DateTimeInterface $out): string

@@ -26,6 +26,10 @@ class Clock
         $todayStart = now($timezone)->startOfDay()->utc();
 
         $today = AttendanceRecord::query()->where('employee_id', $employee->id)->where('clock_in_at', '>=', $todayStart)->get();
+        // Only blocks a new clock-in when the company allows one shift a day.
+        $closedToday = $open === null && ! $preferences->allow_multiple_clock_ins ? $this->closedShiftToday($employee) : null;
+        // Resolved here rather than injected: AttendanceDays itself depends on this class.
+        $day = app(AttendanceDays::class)->day($employee, now($timezone)->toDateString());
 
         return [
             'enabled' => (bool) $preferences->attendance_enabled,
@@ -37,7 +41,26 @@ class Clock
             'clocked_in' => $open !== null,
             'open_shift' => $open ? $this->present($open, $timezone) : null,
             'minutes_today' => (int) $today->sum(fn (AttendanceRecord $record): int => $record->minutes()),
+            // Every clock-in and clock-out today, oldest first.
+            'today_shifts' => $today->sortBy('clock_in_at')->map(fn (AttendanceRecord $record): array => $this->present($record, $timezone))->values()->all(),
+            // One shift a day (unless the company allows more): once clocked out, the next clock-in is tomorrow.
+            'multiple_clock_ins_allowed' => (bool) $preferences->allow_multiple_clock_ins,
+            'clocked_out_today' => $closedToday !== null,
+            'clocked_out_at_local' => $closedToday?->localClockOut()?->format('Y-m-d H:i'),
+            'can_clock_in' => $open === null && $closedToday === null,
+            'today' => collect($day)->only(['date', 'status', 'is_working_day', 'holiday', 'leave', 'expected_minutes', 'minutes', 'short_by_minutes', 'late_by_minutes', 'left_early_by_minutes', 'tags'])->all(),
+            'shift' => $preferences->shift(),
         ];
+    }
+
+    /**
+     * Today's finished shift, if the employee already clocked out today (local work date).
+     */
+    public function closedShiftToday(Employee $employee): ?AttendanceRecord
+    {
+        return AttendanceRecord::query()->where('employee_id', $employee->id)
+            ->where('work_date', now($this->timezone($employee))->toDateString())
+            ->whereNotNull('clock_out_at')->latest('clock_out_at')->first();
     }
 
     public function in(Employee $employee, Request $request, ?string $note = null): AttendanceRecord
@@ -52,6 +75,12 @@ class Clock
 
             if ($open !== null) {
                 throw new AlreadyClockedIn($open, $this->timezone($employee));
+            }
+
+            $closed = CompanyPreference::current()->allow_multiple_clock_ins ? null : $this->closedShiftToday($employee);
+
+            if ($closed !== null) {
+                throw new AlreadyClockedOut($closed);
             }
 
             return AttendanceRecord::query()->create([
@@ -101,10 +130,15 @@ class Clock
     {
         $this->ensureEnabled();
         $open = $this->openShift($employee);
-        if ($open === null) throw ValidationException::withMessages(['break' => 'Clock in before starting a break.']);
-        if ($open->break_started_at !== null) throw ValidationException::withMessages(['break' => 'Your break is already in progress.']);
+        if ($open === null) {
+            throw ValidationException::withMessages(['break' => 'Clock in before starting a break.']);
+        }
+        if ($open->break_started_at !== null) {
+            throw ValidationException::withMessages(['break' => 'Your break is already in progress.']);
+        }
         $open->forceFill(['break_started_at' => now()])->save();
         Activity::record('attendance.break_started', "{$employee->fullName()} started a break", $open);
+
         return $open;
     }
 
@@ -112,12 +146,15 @@ class Clock
     {
         $this->ensureEnabled();
         $open = $this->openShift($employee);
-        if ($open === null || $open->break_started_at === null) throw ValidationException::withMessages(['break' => 'There is no break in progress.']);
+        if ($open === null || $open->break_started_at === null) {
+            throw ValidationException::withMessages(['break' => 'There is no break in progress.']);
+        }
         $open->forceFill([
             'break_seconds' => (int) $open->break_seconds + (int) $open->break_started_at->diffInSeconds(now()),
             'break_started_at' => null,
         ])->save();
         Activity::record('attendance.break_ended', "{$employee->fullName()} ended a break", $open);
+
         return $open;
     }
 
