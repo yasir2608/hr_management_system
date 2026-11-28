@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Panel, Stat, formatDate, humanize, initials, money } from "@/components/ui";
+import { Badge, Banner, Panel, Stat, formatDate, humanize, initials, money, SkeletonPage, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { signed, type PayslipSummary } from "@/components/payroll/Payslip";
 
@@ -105,7 +105,7 @@ export function EmployeeDashboard() {
   if (data === undefined && error) {
     return <div className="employee-dashboard"><Banner tone="error">{error}</Banner><button className="btn" onClick={load}>Try again</button></div>;
   }
-  if (data === undefined) return <div className="loadingpage" aria-live="polite">Loading your dashboard…</div>;
+  if (data === undefined) return <SkeletonPage variant="dashboard" stats={4} head={false} label="Loading your dashboard" />;
   if (data === null) return null;
   // Annual leave first, then the rest in the order HR set them up.
   const leaveTypes = [...(data.leave ?? [])].sort((a, b) => Number(isAnnual(b.leave_type)) - Number(isAnnual(a.leave_type)));
@@ -136,10 +136,10 @@ export function EmployeeDashboard() {
                 <h3>{attendance?.enabled ? <>{hours(shiftMinutes)} <span>/ {hours(shiftTargetMinutes)}</span></> : "Your company hasn’t enabled clock in"}</h3>
                 <p>{!attendance?.enabled ? "Ask your company administrator about attendance tracking." : shiftRemaining > 0 ? `${hours(shiftRemaining)} left in your daily target` : "Daily target reached"}</p>
                 {attendance?.enabled && <div className="employee-shift-actions">
-                  <button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => void clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></button>
-                  {attendance.clocked_in && <button className="btn employee-break-button" disabled={clocking} onClick={() => void toggleBreak()} aria-pressed={attendance.open_shift?.on_break ?? false}>
+                  <Button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></Button>
+                  {attendance.clocked_in && <Button className="btn employee-break-button" disabled={clocking} onClick={() => toggleBreak()} aria-pressed={attendance.open_shift?.on_break ?? false}>
                     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d={attendance.open_shift?.on_break ? "M5 3.5 12 8l-7 4.5v-9Z" : "M5 3.5v9M11 3.5v9"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>{attendance.open_shift?.on_break ? "End break" : "Break"}
-                  </button>}
+                  </Button>}
                 </div>}
               </div>
           </div>

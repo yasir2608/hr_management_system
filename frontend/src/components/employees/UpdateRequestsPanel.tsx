@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Banner, humanize, Panel } from "@/components/ui";
+import { Banner, humanize, Panel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Change = { old: string | null; new: string | null };
@@ -47,9 +47,9 @@ export function UpdateRequestsPanel({ employeeId, onReviewed }: { employeeId: st
             ))}
           </div>
           <div className="row" style={{ marginTop: 12, justifyContent: "flex-start" }}>
-            <button className="btn primary" onClick={() => void review(request.id, "approve")}>Approve and update</button>
+            <Button className="btn primary" onClick={() => review(request.id, "approve")}>Approve and update</Button>
             <input className="input" style={{ width: 260 }} placeholder="Reason, if declining" value={declineNote} onChange={(event) => setDeclineNote(event.target.value)} />
-            <button className="btn danger" onClick={() => void review(request.id, "decline")}>Decline</button>
+            <Button className="btn danger" onClick={() => review(request.id, "decline")}>Decline</Button>
           </div>
         </Panel>
       ))}

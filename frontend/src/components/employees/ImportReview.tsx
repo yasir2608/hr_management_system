@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Banner, humanize, Panel, Stat, Table } from "@/components/ui";
+import { Badge, Banner, humanize, Panel, Stat, Table, Button } from "@/components/ui";
 import { api, download } from "@/lib/api";
 
 export type ImportRow = { row: number; values: Record<string, string | null>; errors: Record<string, string>; excluded?: boolean };
@@ -118,9 +118,9 @@ export function ImportReview({ initial, warnings, onRestart }: { initial: Import
         <span>
           {state.ready_count} row(s) ready. {state.error_count > 0 ? `${state.error_count} row(s) with problems will not be saved unless you fix them.` : "No problems left."} Each employee is saved completely or not at all.
         </span>
-        <button className="btn primary" disabled={confirming || state.ready_count === 0} onClick={() => void confirm()}>
-          {confirming ? "Saving…" : `Import ${state.ready_count} employee(s)`}
-        </button>
+        <Button className="btn primary" disabled={state.ready_count === 0} busy={confirming} busyText="Saving…" onClick={() => confirm()}>
+          {`Import ${state.ready_count} employee(s)`}
+        </Button>
       </div>
       <div className="grid stats">
         <Stat label="Rows in file" value={state.row_count} />
@@ -138,9 +138,9 @@ export function ImportReview({ initial, warnings, onRestart }: { initial: Import
               <option value="attention">Need attention ({state.error_count})</option>
               <option value="ready">Ready ({state.ready_count})</option>
             </select>
-            {state.error_count > 0 && <button className="btn" onClick={() => void download(`/employee-imports/${state.id}/errors`)}>Download problems</button>}
-            <button className="btn" onClick={() => void recheck()}>Check again</button>
-            <button className="btn" onClick={() => void cancel()}>Cancel import</button>
+            {state.error_count > 0 && <Button className="btn" onClick={() => download(`/employee-imports/${state.id}/errors`)}>Download problems</Button>}
+            <Button className="btn" onClick={() => recheck()}>Check again</Button>
+            <Button className="btn" onClick={() => cancel()}>Cancel import</Button>
           </div>
         }
         bodyless
@@ -167,13 +167,13 @@ export function ImportReview({ initial, warnings, onRestart }: { initial: Import
                   <div className="row" style={{ justifyContent: "flex-end" }}>
                     {isEditing ? (
                       <>
-                        <button className="btn primary" onClick={() => void saveRow()}>Save</button>
+                        <Button className="btn primary" onClick={() => saveRow()}>Save</Button>
                         <button className="btn" onClick={() => setEditing(null)}>Cancel</button>
                       </>
                     ) : (
                       <>
                         {!row.excluded && <button className="btn" onClick={() => setEditing({ row: row.row, values: Object.fromEntries(keys.map((key) => [key, row.values[key] ?? ""])) })}>Fix</button>}
-                        <button className="btn" onClick={() => void toggle(row.row)}>{row.excluded ? "Include" : "Leave out"}</button>
+                        <Button className="btn" onClick={() => toggle(row.row)}>{row.excluded ? "Include" : "Leave out"}</Button>
                       </>
                     )}
                   </div>

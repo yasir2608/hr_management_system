@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, PageHead, Panel, Stat, Table, formatDate, formatDateTime } from "@/components/ui";
+import { Badge, EmptyState, formatDate, formatDateTime, PageHead, Panel, SkeletonPage, Stat, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 import { countryName } from "@/lib/countries";
 
@@ -20,7 +20,7 @@ export default function PlatformOverviewPage() {
     api<Overview>("/platform/overview", { noCompany: true }).then(setOverview);
   }, []);
 
-  if (!overview) return <div className="empty">Loading…</div>;
+  if (!overview) return <SkeletonPage variant="dashboard" stats={4} actions={0} />;
   const { totals } = overview;
 
   return (

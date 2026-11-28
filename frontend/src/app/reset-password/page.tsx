@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Banner, Field } from "@/components/ui";
+import { Banner, Field, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export default function ResetPasswordPage() {
@@ -71,9 +71,9 @@ export default function ResetPasswordPage() {
             <Field label="Confirm new password">
               <input className="input" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
             </Field>
-            <button className="btn primary block" type="submit" disabled={submitting || !password || password !== confirmation}>
-              {submitting ? "Saving…" : "Change password"}
-            </button>
+            <Button className="btn primary block" type="submit" disabled={submitting || !password || password !== confirmation} busy={submitting} busyText="Saving…">
+              Change password
+            </Button>
             {confirmation && password !== confirmation && <div className="fielderror">The passwords do not match.</div>}
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalDetail, approvalStatus } from "@/components/approvals/ApprovalDetail";
-import { Banner, Field, formatDate, Modal, Panel, Table } from "@/components/ui";
+import { Banner, Field, formatDate, Modal, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { Shift } from "./attendance";
 import { MonthView } from "./MonthView";
@@ -80,7 +80,7 @@ export function MyAttendanceTab() {
       )}
       {open && <Modal title="Correction request" onClose={() => setOpen(null)}><ApprovalDetail id={open} onChanged={() => void load()} /></Modal>}
       {form && (
-        <Modal title={form.attendance_record_id ? "Ask for a correction" : "Add a missing shift"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><button className="btn primary" onClick={() => void send()}>Send to my manager</button></>}>
+        <Modal title={form.attendance_record_id ? "Ask for a correction" : "Add a missing shift"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><Button className="btn primary" onClick={() => send()}>Send to my manager</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             <Field label="Date" error={error?.errors.work_date?.[0]}><input className="input" type="date" value={form.work_date} disabled={!!form.attendance_record_id} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></Field>

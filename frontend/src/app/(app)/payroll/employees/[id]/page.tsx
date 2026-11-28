@@ -7,7 +7,7 @@ import { PayrollDetailsModal, RecordChangeModal } from "@/components/employees/E
 import { FREQUENCY_LABELS } from "@/components/payroll/GroupForm";
 import { PayItemsPanel } from "@/components/payroll/PayItemsPanel";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, Field, PageHead, Panel, Sensitive, Table, formatDate, humanize, money } from "@/components/ui";
+import { Badge, Banner, Field, formatDate, humanize, money, PageHead, Panel, Sensitive, SkeletonPage, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Employee } from "@/lib/employees";
 
@@ -45,7 +45,7 @@ function PayrollProfilePage() {
     void load();
   }, [load]);
 
-  if (!profile) return <div className="loadingpage">Loading…</div>;
+  if (!profile) return <SkeletonPage variant="detail" actions={1} />;
   const { employee, pay } = profile;
   const done = (message: string) => { setModal(null); setNotice(message); void load(); };
 

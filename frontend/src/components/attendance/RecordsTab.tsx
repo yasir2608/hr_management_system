@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, formatDate, Panel, Person, Table } from "@/components/ui";
+import { Badge, EmptyState, formatDate, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import { hours, timeOf, type Shift } from "./attendance";
 
@@ -34,6 +34,7 @@ export function RecordsTab() {
     >
       {result && result.data.length === 0 ? <EmptyState icon="◷" title="No records in this period" /> : (
         <Table headers={["Employee", "Date", "In", "Out", "Time", "Time zone"]}>
+          {!result && <SkeletonRows rows={6} cols={6} />}
           {result?.data.map((shift) => (
             <tr key={shift.id}>
               <td>{shift.employee && <Person name={shift.employee.full_name} />}</td>

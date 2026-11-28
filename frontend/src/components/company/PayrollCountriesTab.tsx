@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Panel } from "@/components/ui";
+import { Banner, LoadingPanel, Panel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
 
@@ -22,7 +22,7 @@ export function PayrollCountriesTab() {
     api<Choice>("/company/payroll-countries").then(setChoice);
   }, []);
 
-  if (!choice) return <div className="empty">Loading…</div>;
+  if (!choice) return <LoadingPanel body="form" fields={4} />;
 
   function toggle(code: string, on: boolean) {
     if (!choice) return;
@@ -49,7 +49,7 @@ export function PayrollCountriesTab() {
       <Panel
         title="Countries and legal entities"
         subtitle="Choose every country where you employ direct employees. This decides which payroll setup and reports are offered."
-        right={<button className="btn primary" onClick={() => void save()}>Save countries</button>}
+        right={<Button className="btn primary" onClick={() => save()}>Save countries</Button>}
       >
         <div className="stack">
           {COUNTRIES.map((country) => {

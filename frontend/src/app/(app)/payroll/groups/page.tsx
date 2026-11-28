@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { FREQUENCY_LABELS, GroupForm, type CountryOption, type PayrollGroup } from "@/components/payroll/GroupForm";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, PageHead, Panel, Table, formatDate } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, PageHead, Panel, SkeletonPage, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -26,7 +26,7 @@ function PayrollGroupsPage() {
     void load();
   }, [load]);
 
-  if (!countries) return <div className="loadingpage">Loading…</div>;
+  if (!countries) return <SkeletonPage variant="list" cols={5} />;
 
   return (
     <>

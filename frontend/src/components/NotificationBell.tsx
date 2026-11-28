@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { formatDateTime } from "./ui";
+import { formatDateTime, LoadingText, Button } from "./ui";
 
 export type AppNotification = {
   id: string; kind: string; title: string; body: string | null; link: string | null;
@@ -84,9 +84,9 @@ export function NotificationBell() {
         <div className="menu" role="menu" style={{ width: 360, padding: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 12px", borderBottom: "1px solid var(--line)" }}>
             <strong style={{ color: "var(--ink)" }}>Notifications</strong>
-            {count > 0 && <button style={{ width: "auto", padding: "2px 6px" }} className="tiny" onClick={() => void readAll()}>Mark all read</button>}
+            {count > 0 && <Button style={{ width: "auto", padding: "2px 6px" }} className="tiny" onClick={() => readAll()}>Mark all read</Button>}
           </div>
-          {items === null ? <div className="tiny" style={{ padding: 12 }}>Loading…</div> : items.length === 0 ? <div className="tiny" style={{ padding: 12 }}>Nothing new. You are all caught up.</div> : (
+          {items === null ? <LoadingText lines={3} pad /> : items.length === 0 ? <div className="tiny" style={{ padding: 12 }}>Nothing new. You are all caught up.</div> : (
             <div style={{ maxHeight: 380, overflowY: "auto" }}>
               {items.map((item) => (
                 <button key={item.id} onClick={() => void openItem(item)} style={{ borderRadius: 0, borderBottom: "1px solid var(--line)", background: item.read ? "transparent" : "var(--info-bg, #f5f9ff)" }}>

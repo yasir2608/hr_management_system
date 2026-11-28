@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, PageHead, Panel, Person, Stat, Table, formatDate } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, PageHead, Panel, Person, SkeletonPage, Stat, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Issue = { key: string; message: string; severity: "blocking" | "warning" };
@@ -35,7 +35,7 @@ function ReadinessPage() {
     api<Readiness>("/payroll/readiness", { query: { group_id: groupId } }).then(setData);
   }, [groupId]);
 
-  if (!data) return <div className="loadingpage">Loading…</div>;
+  if (!data) return <SkeletonPage variant="list" stats={4} cols={4} />;
   const group = data.group;
   const rows = group?.employees.filter((row) => !state || row.state === state) ?? [];
 

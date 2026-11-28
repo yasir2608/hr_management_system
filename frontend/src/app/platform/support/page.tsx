@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, formatDateTime, PageHead, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDateTime, PageHead, Panel, Table, LoadingTable, Button, Form, SubmitButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -12,7 +12,7 @@ type Company = { id: string; name: string };
 export default function SupportAccessPage() {
   const { refresh, enterCompany } = useAuth();
   const router = useRouter();
-  const [grants, setGrants] = useState<Grant[]>([]);
+  const [grants, setGrants] = useState<Grant[] | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [form, setForm] = useState({ company_id: "", reason: "", ticket_reference: "", minutes: 60 });
   const [error, setError] = useState<ApiError | null>(null);
@@ -59,7 +59,7 @@ export default function SupportAccessPage() {
       {notice && <Banner tone="success">{notice}</Banner>}
       <div className="grid two">
         <Panel title="Your access" bodyless>
-          {grants.length === 0 ? (
+          {grants === null ? <LoadingTable rows={3} cols={4} person={false} /> : grants.length === 0 ? (
             <EmptyState title="No support access yet" />
           ) : (
             <Table headers={["Company", "Reason", "Until", "Status", ""]}>
@@ -72,8 +72,8 @@ export default function SupportAccessPage() {
                   <td>
                     {grant.active && (
                       <div className="row" style={{ justifyContent: "flex-end" }}>
-                        <button className="btn primary" onClick={() => void open(grant)}>Open</button>
-                        <button className="btn" onClick={() => void end(grant.id)}>End</button>
+                        <Button className="btn primary" onClick={() => open(grant)}>Open</Button>
+                        <Button className="btn" onClick={() => end(grant.id)}>End</Button>
                       </div>
                     )}
                   </td>
@@ -82,7 +82,7 @@ export default function SupportAccessPage() {
             </Table>
           )}
         </Panel>
-        <form onSubmit={request}>
+        <Form onSubmit={request}>
           <Panel title="Request access" subtitle="Read-only. Salary, bank and tax details stay hidden.">
             {error && <Banner tone="error">{error.message}</Banner>}
             <div className="stack">
@@ -106,10 +106,10 @@ export default function SupportAccessPage() {
                   <option value={240}>4 hours (maximum)</option>
                 </select>
               </Field>
-              <button className="btn primary" type="submit">Open read-only access</button>
+              <SubmitButton className="btn primary" busyText="Opening…">Open read-only access</SubmitButton>
             </div>
           </Panel>
-        </form>
+        </Form>
       </div>
     </>
   );

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { AppNotification } from "@/components/NotificationBell";
-import { Badge, EmptyState, PageHead, Panel, formatDateTime } from "@/components/ui";
+import { Badge, EmptyState, formatDateTime, LoadingTable, PageHead, Panel, LoadingPanel, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Preference = { key: string; label: string; description: string; company_email: boolean; email: boolean };
@@ -27,7 +27,7 @@ function EmailPreferences() {
     setSaved(true);
   }
 
-  if (!categories) return null;
+  if (!categories) return <LoadingPanel body="text" lines={5} />;
 
   return (
     <Panel title="Email preferences" subtitle={saved ? "Saved." : "Notifications always appear here. Choose which ones are also emailed to you."}>
@@ -72,7 +72,7 @@ export default function NotificationsPage() {
         eyebrow="Workspace"
         title="Notifications"
         subtitle="Things that need your attention. Each one opens the page where you can act."
-        actions={data && data.unread_count > 0 && <button className="btn" onClick={() => void readAll()}>Mark all read</button>}
+        actions={data && data.unread_count > 0 && <Button className="btn" onClick={() => readAll()}>Mark all read</Button>}
       />
       <div className="tabs" role="tablist">
         {(["all", "unread"] as const).map((key) => (
@@ -82,7 +82,7 @@ export default function NotificationsPage() {
         ))}
       </div>
       <Panel bodyless={!!data && data.data.length > 0}>
-        {!data ? <div className="empty">Loading…</div> : data.data.length === 0 ? <EmptyState icon="🔔" title={filter === "unread" ? "No unread notifications" : "No notifications yet"}>Approvals, decisions, payslips and tasks for you will appear here.</EmptyState> : (
+        {!data ? <LoadingTable rows={6} cols={2} /> : data.data.length === 0 ? <EmptyState icon="🔔" title={filter === "unread" ? "No unread notifications" : "No notifications yet"}>Approvals, decisions, payslips and tasks for you will appear here.</EmptyState> : (
           <div>
             {data.data.map((item) => (
               <div key={item.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "13px 16px", borderTop: "1px solid var(--line)", background: item.read ? undefined : "var(--info-bg, #f5f9ff)" }}>
@@ -92,7 +92,7 @@ export default function NotificationsPage() {
                   {item.body && <div className="tiny">{item.body}</div>}
                   <div className="tiny">{formatDateTime(item.created_at)}</div>
                 </div>
-                {item.link ? <button className="btn" onClick={() => void open(item)}>Open</button> : !item.read && <button className="btn soft" onClick={() => void open(item)}>Mark read</button>}
+                {item.link ? <Button className="btn" onClick={() => open(item)}>Open</Button> : !item.read && <Button className="btn soft" onClick={() => open(item)}>Mark read</Button>}
               </div>
             ))}
           </div>

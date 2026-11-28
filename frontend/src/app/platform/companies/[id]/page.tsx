@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { SubscriptionPanel } from "@/components/platform/Billing";
 import { InvoicesPanel } from "@/components/platform/BillingInvoices";
-import { Badge, Banner, EmptyState, Field, Modal, PageHead, Panel, Person, Stat, Table, formatDate, formatDateTime } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, formatDateTime, Modal, PageHead, Panel, Person, SkeletonPage, Stat, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
@@ -49,7 +49,7 @@ export default function PlatformCompanyPage() {
     }
   }
 
-  if (!detail) return <div className="empty">Loading…</div>;
+  if (!detail) return <SkeletonPage variant="dashboard" stats={4} actions={2} />;
   const { company, usage } = detail;
 
   return (
@@ -71,7 +71,7 @@ export default function PlatformCompanyPage() {
         <Modal
           title={changing === "suspend" ? `Suspend ${company.name}` : `Reactivate ${company.name}`}
           onClose={() => { setChanging(null); setError(null); }}
-          footer={<><button className="btn" onClick={() => setChanging(null)}>Cancel</button><button className={`btn ${changing === "suspend" ? "danger" : "primary"}`} onClick={() => void changeStatus()}>{changing === "suspend" ? "Suspend company" : "Reactivate company"}</button></>}
+          footer={<><button className="btn" onClick={() => setChanging(null)}>Cancel</button><Button className={`btn ${changing === "suspend" ? "danger" : "primary"}`} onClick={() => changeStatus()}>{changing === "suspend" ? "Suspend company" : "Reactivate company"}</Button></>}
         >
           {error && <Banner tone="error">{error.message}</Banner>}
           {changing === "suspend" && <div className="callout">All {usage.active_members} users lose access to this company straight away. Their data is kept and nothing is deleted.</div>}

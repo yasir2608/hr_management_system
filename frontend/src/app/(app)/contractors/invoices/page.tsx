@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Invoice } from "@/components/contractors/InvoicesPanel";
 import { Guard } from "@/components/Guard";
-import { Badge, EmptyState, PageHead, Panel, Table, formatDate, humanize, money } from "@/components/ui";
+import { Badge, EmptyState, formatDate, humanize, LoadingTable, money, PageHead, Panel, Table, Button } from "@/components/ui";
 import { api, download } from "@/lib/api";
 
 type Row = Invoice & { contractor: { id: string; name: string } };
@@ -38,7 +38,7 @@ function InvoicesPage() {
 
   return (
     <>
-      <PageHead eyebrow="Contractors" title="Contractor invoices" subtitle="Every contractor invoice in one place. Contractor invoices are paid outside payroll." actions={<><button className="btn" onClick={() => void download("/contractor-invoices/export", { status })}>Export CSV</button><Link className="btn" href="/contractors">Contractors</Link></>} />
+      <PageHead eyebrow="Contractors" title="Contractor invoices" subtitle="Every contractor invoice in one place. Contractor invoices are paid outside payroll." actions={<><Button className="btn" onClick={() => download("/contractor-invoices/export", { status })}>Export CSV</Button><Link className="btn" href="/contractors">Contractors</Link></>} />
       <div className="callout">Contractors are not employees and are not paid through payroll. Approved invoices are paid outside the system and the payment is recorded here.</div>
       <div className="tabs" role="tablist">
         {FILTERS.map((filter) => (
@@ -48,7 +48,7 @@ function InvoicesPage() {
         ))}
       </div>
       <Panel bodyless>
-        {rows === null ? <div className="empty">Loading…</div> : rows.length === 0 ? <EmptyState title="No invoices here">Invoices are entered on each contractor’s page.</EmptyState> : (
+        {rows === null ? <LoadingTable rows={6} cols={6} /> : rows.length === 0 ? <EmptyState title="No invoices here">Invoices are entered on each contractor’s page.</EmptyState> : (
           <Table headers={["Contractor", "Reference", "Invoice date", "Due", "Amount", "Status"]}>
             {rows.map((row) => (
               <tr key={row.id}>

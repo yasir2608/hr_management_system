@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, formatDate, Modal, PageHead, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, Modal, PageHead, Panel, Table, SkeletonRows, Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError } from "@/lib/api";
 import { COUNTRIES, countryName } from "@/lib/countries";
@@ -66,6 +66,7 @@ export default function PlatformCompaniesPage() {
           <EmptyState title="No companies found" />
         ) : (
           <Table headers={["Company", "Country", "Active users", "Employees", "Last activity", "Status", "Created"]}>
+            {!companies && <SkeletonRows rows={6} cols={7} />}
             {companies?.map((company) => (
               <tr key={company.id}>
                 <td><Link href={`/companies/${company.id}`}><strong>{company.name}</strong></Link></td>
@@ -87,7 +88,7 @@ export default function PlatformCompaniesPage() {
           footer={
             <>
               <button className="btn" onClick={() => setCreating(false)}>Cancel</button>
-              <button className="btn primary" onClick={() => void create()}>Create company</button>
+              <Button className="btn primary" onClick={() => create()}>Create company</Button>
             </>
           }
         >

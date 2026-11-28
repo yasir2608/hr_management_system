@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Field, Modal } from "@/components/ui";
+import { Banner, Field, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
 
@@ -51,7 +51,7 @@ export function ContractorForm({ contractor, fields, onClose, onSaved }: { contr
   const err = (key: string) => error?.errors[key]?.[0];
 
   return (
-    <Modal title={contractor ? `Edit ${contractor.name}` : "Add contractor"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save</button></>}>
+    <Modal title={contractor ? `Edit ${contractor.name}` : "Add contractor"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid" style={{ maxHeight: "60vh", overflow: "auto" }}>
         <Field label="Type">

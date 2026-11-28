@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Field, Modal } from "@/components/ui";
+import { Banner, Field, LoadingForm, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Submission = { fields: Record<string, { label: string }>; values: Record<string, string | null>; can_review: boolean };
@@ -32,14 +32,14 @@ export function ReviewSubmissionModal({ taskId, title, onClose, onDone }: { task
       onClose={onClose}
       footer={submission?.can_review && (
         <>
-          <button className="btn" onClick={() => void decide("correct")}>Ask for a correction</button>
-          <button className="btn primary" onClick={() => void decide("approve")}>Approve</button>
+          <Button className="btn" onClick={() => decide("correct")}>Ask for a correction</Button>
+          <Button className="btn primary" onClick={() => decide("approve")}>Approve</Button>
         </>
       )}
     >
       {error && <Banner tone="error">{error.message}</Banner>}
       {!submission ? (
-        <div className="empty">Loading…</div>
+        <LoadingForm fields={6} />
       ) : (
         <div className="stack">
           {!submission.can_review && <div className="callout amber">Bank and tax details are reviewed by payroll staff. You can see that they were sent, but not the values.</div>}

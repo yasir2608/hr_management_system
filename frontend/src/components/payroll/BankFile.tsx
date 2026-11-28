@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, formatDateTime, money } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, formatDateTime, money, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 
 type FormatOption = { id: string; name: string; template_name: string; is_default: boolean };
@@ -69,7 +69,7 @@ export function BankFileModal({ runId, onClose, onCreated }: { runId: string; on
     <Modal
       title="Create bank file"
       onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!canCreate} onClick={() => void create()}>{busy ? "Creating…" : "Create and download"}</button></>}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={!canCreate} onClick={() => create()}>{busy ? "Creating…" : "Create and download"}</Button></>}
     >
       {error && <Banner tone="error">{error}</Banner>}
       {!preview ? <div className="muted">Preparing the preview…</div> : (
@@ -170,7 +170,7 @@ function RecordPaymentModal({ item, onClose, onSaved }: { item: BankExport; onCl
   }
 
   return (
-    <Modal title="Record payment" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save</button></>}>
+    <Modal title="Record payment" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <p className="tiny" style={{ marginBottom: 12 }}>
         {item.format_name} · {item.payment_count} payments · {money(item.total, item.currency)}. Record what your bank reports; this does not send or confirm any payment.
@@ -224,7 +224,7 @@ export function BankExportsTable({ exports, showRun, onChange }: { exports: Bank
             <td>{item.download_count}{item.last_downloaded_at && <div className="tiny">last {formatDateTime(item.last_downloaded_at)}</div>}</td>
             <td><PaymentCell payment={item.payment} /></td>
             <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <button className="btn soft" onClick={() => void get(item)}>Download</button>{" "}
+              <Button className="btn soft" onClick={() => get(item)}>Download</Button>{" "}
               <button className="btn" onClick={() => setRecording(item)}>{item.payment.status === "not_recorded" ? "Record payment" : "Update"}</button>
             </td>
           </tr>

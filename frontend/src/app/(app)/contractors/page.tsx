@@ -6,7 +6,7 @@ import { ContractorForm, type Contractor, type ContractorField } from "@/compone
 import { ContractAlerts } from "@/components/contractors/ContractAlerts";
 import { FieldsModal } from "@/components/contractors/FieldsModal";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, PageHead, Panel, Person, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, PageHead, Panel, Person, Table, SkeletonRows, Button } from "@/components/ui";
 import { api, download } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
@@ -38,7 +38,7 @@ function ContractorsPage() {
         eyebrow="Contractors"
         title="Contracts & invoices"
         subtitle="Track contractor agreements and invoices separately from employee payroll. Contractors are never paid through payroll."
-        actions={<><button className="btn" onClick={() => void download("/contractors/export", { status: filters.status })}>Export CSV</button>{canManage && <><button className="btn" onClick={() => setEditingFields(true)}>Fields</button><button className="btn primary" onClick={() => setAdding(true)}>Add contractor</button></>}</>}
+        actions={<><Button className="btn" onClick={() => download("/contractors/export", { status: filters.status })}>Export CSV</Button>{canManage && <><button className="btn" onClick={() => setEditingFields(true)}>Fields</button><button className="btn primary" onClick={() => setAdding(true)}>Add contractor</button></>}</>}
       />
       {notice && <Banner tone="success">{notice}</Banner>}
       <ContractAlerts />
@@ -64,6 +64,7 @@ function ContractorsPage() {
           <EmptyState icon="◇" title="No contractors yet" action={canManage && <button className="btn primary" onClick={() => setAdding(true)}>Add contractor</button>} />
         ) : (
           <Table headers={["Contractor", "Type", "Country", "Owner", "Payroll", "Status"]}>
+            {!contractors && <SkeletonRows rows={6} cols={6} />}
             {contractors?.map((contractor) => (
               <tr key={contractor.id}>
                 <td><Link href={`/contractors/${contractor.id}`} style={{ textDecoration: "none" }}><Person name={contractor.name} detail={contractor.email} /></Link></td>

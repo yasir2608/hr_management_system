@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge, Banner } from "@/components/ui";
+import { Badge, Banner, PageSpinner, Button, BusyLabel } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { CompanyChoice } from "@/lib/types";
@@ -55,7 +55,7 @@ export default function SelectCompanyPage() {
     }
   }
 
-  if (!user) return <div className="loadingpage">Loading…</div>;
+  if (!user) return <PageSpinner />;
 
   return (
     <div className="authwrap">
@@ -78,12 +78,12 @@ export default function SelectCompanyPage() {
                     <div className="tiny">{reason ?? countryNames[company.country_code] ?? company.country_code}</div>
                   </div>
                 </div>
-                {reason ? <Badge status="suspended" /> : <span className="link">{opening === company.id ? "Opening…" : "Open →"}</span>}
+                {reason ? <Badge status="suspended" /> : <span className="link"><BusyLabel busy={opening === company.id} busyText="Opening…">Open →</BusyLabel></span>}
               </button>
             );
           })}
           {user.companies.length === 0 && <p className="muted">Your account is not linked to a company yet.</p>}
-          <button className="btn" onClick={() => void signOut()}>Sign out</button>
+          <Button className="btn" onClick={() => signOut()}>Sign out</Button>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Table } from "@/components/ui";
+import { Badge, Banner, Field, Modal, Panel, Table, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type StaffMember = { id: string; name: string; email: string; platform_role: "ops" | "support"; status: string; can_manage_billing: boolean };
@@ -21,7 +21,7 @@ export function BillingAccessPanel({ onChange }: { onChange?: () => void }) {
     void load();
   }, [load]);
 
-  if (!data) return null;
+  if (!data) return <LoadingPanel body="table" rows={4} cols={4} />;
   const holders = data.data.filter((member) => member.can_manage_billing).length;
 
   return (
@@ -75,7 +75,7 @@ function ChangeAccess({ member, onClose, onSaved }: { member: StaffMember; onClo
     <Modal
       title={removing ? `Remove billing rights from ${member.name}` : `Give ${member.name} billing rights`}
       onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={`btn ${removing ? "danger" : "primary"}`} onClick={() => void save()}>{removing ? "Remove rights" : "Give rights"}</button></>}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className={`btn ${removing ? "danger" : "primary"}`} onClick={() => save()}>{removing ? "Remove rights" : "Give rights"}</Button></>}
     >
       {error && <Banner tone="error">{error.message}</Banner>}
       <p className="tiny" style={{ marginBottom: 10 }}>The change and your reason are kept in the platform activity.</p>

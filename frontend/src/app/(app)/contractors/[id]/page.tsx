@@ -7,7 +7,7 @@ import { ContractorForm, type Contractor, type ContractorField } from "@/compone
 import { ContractsPanel } from "@/components/contractors/ContractsPanel";
 import { InvoicesPanel } from "@/components/contractors/InvoicesPanel";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, Field, PageHead, Panel } from "@/components/ui";
+import { Badge, Banner, Field, PageHead, Panel, SkeletonPage } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
@@ -25,7 +25,7 @@ function ContractorPage() {
 
   useEffect(load, [load]);
 
-  if (!contractor) return <div className="loadingpage">Loading…</div>;
+  if (!contractor) return <SkeletonPage variant="detail" actions={2} cols={5} />;
 
   return (
     <>

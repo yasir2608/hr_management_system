@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EmptyState, Panel } from "@/components/ui";
+import { EmptyState, Panel, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Entry = { id: string; start_date: string; end_date: string; start_half: boolean; end_half: boolean; status: string; leave_type: { name: string; color: string } | null };
@@ -59,6 +59,7 @@ export function CalendarTab() {
               </tr>
             </thead>
             <tbody>
+              {!calendar && <SkeletonRows rows={5} cols={Math.min(days.length + 1, 12)} />}
               {calendar?.people.map((person) => (
                 <tr key={person.id}>
                   <td style={{ fontWeight: person.is_self ? 700 : undefined }}>{person.full_name}{person.is_self && " (you)"}</td>

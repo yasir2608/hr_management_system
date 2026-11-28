@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, formatDate, Panel, Stat, Table } from "@/components/ui";
+import { Badge, EmptyState, formatDate, Panel, Stat, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import { hours, timeOf, type MonthSummary } from "./attendance";
 
@@ -25,6 +25,7 @@ export function MonthView({ path, title, extraColumn }: { path: string; title: s
       <Panel title={title} bodyless>
         {summary && summary.days.length === 0 ? <EmptyState icon="◷" title="No attendance this month" /> : (
           <Table headers={["Date", "In", "Out", "Time", "Note", ...(extraColumn ? [""] : [])]}>
+            {!summary && <SkeletonRows rows={6} cols={extraColumn ? 6 : 5} person={false} />}
             {summary?.days.flatMap((day) => day.shifts.map((shift, index) => (
               <tr key={shift.id}>
                 <td>{index === 0 ? formatDate(day.date) : ""}</td>

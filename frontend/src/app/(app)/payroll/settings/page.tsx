@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, PageHead, Panel, Table, formatDate, humanize } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, humanize, PageHead, Panel, SkeletonPage, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -151,7 +151,7 @@ function CountryForm({ country, canManage, canSeeIds, onSaved }: { country: Coun
           </fieldset>
         </Panel>
       </div>
-      {canManage && <div className="row" style={{ justifyContent: "flex-end", marginBottom: 16 }}><button className="btn primary" onClick={() => void save()}>Save {country.country_name} settings</button></div>}
+      {canManage && <div className="row" style={{ justifyContent: "flex-end", marginBottom: 16 }}><Button className="btn primary" onClick={() => save()}>Save {country.country_name} settings</Button></div>}
       <Panel title="Upcoming pay periods" subtitle="Worked out from the saved schedule and your company’s working days." bodyless={country.upcoming_periods.length > 0}>
         {country.calendar_error ? <Banner tone="error">{country.calendar_error}</Banner> : country.upcoming_periods.length === 0 ? <span className="muted">Save a schedule to see upcoming pay periods.</span> : (
           <Table headers={["Period", "Inputs close", "Pay date"]}>
@@ -187,7 +187,7 @@ function PayrollSettingsPage() {
     void load();
   }, [load]);
 
-  if (!countries) return <div className="loadingpage">Loading…</div>;
+  if (!countries) return <SkeletonPage variant="settings" actions={0} />;
   const current = countries.find((country) => country.country_code === active);
 
   return (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, Field, humanize, Modal, PageHead, Panel, Table } from "@/components/ui";
+import { Badge, Banner, Field, humanize, Modal, PageHead, Panel, Table, SkeletonRows, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -62,6 +62,7 @@ function RolesPage() {
       {notice && <Banner tone="success">{notice}</Banner>}
       <Panel title="Workspace roles" bodyless>
         <Table headers={["Role", "Permissions", "People", ""]}>
+          {roles.length === 0 && <SkeletonRows rows={5} cols={4} person={false} />}
           {roles.map((role) => (
             <tr key={role.id}>
               <td>
@@ -86,7 +87,7 @@ function RolesPage() {
         <Modal
           title={editing.id ? `Edit ${editing.name}` : "Add role"}
           onClose={() => setEditing(null)}
-          footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save role</button></>}
+          footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save role</Button></>}
         >
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="stack" style={{ maxHeight: "60vh", overflow: "auto" }}>

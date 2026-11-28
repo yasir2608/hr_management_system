@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PERIOD_LABELS, StateBadge, priceLabel, type Plan, type Subscription } from "@/components/platform/Billing";
 import { BillingAccessPanel } from "@/components/platform/BillingAccess";
 import { InvoiceStatus, PaymentLine, type BillingInvoice } from "@/components/platform/BillingInvoices";
-import { Badge, Banner, EmptyState, Field, Modal, PageHead, Panel, Stat, Table, formatDate, money } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, Modal, money, PageHead, Panel, SkeletonPage, Stat, Table, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Row = { id: string; name: string; status: string; employees: number; subscription: Subscription | null; upcoming: Subscription | null };
@@ -31,7 +31,7 @@ export default function PlatformBillingPage() {
     void load();
   }, [load]);
 
-  if (!overview) return <div className="empty">Loading…</div>;
+  if (!overview) return <SkeletonPage variant="list" stats={4} cols={5} />;
 
   return (
     <>
@@ -94,7 +94,7 @@ function AllInvoices() {
     void api<{ data: BillingInvoice[]; totals: { outstanding: Record<string, string>; overdue_count: number; paid_this_month: Record<string, string> } }>("/platform/billing/invoices", { noCompany: true, query: status ? { status } : undefined }).then(setData);
   }, [status]);
 
-  if (!data) return null;
+  if (!data) return <LoadingPanel body="table" rows={6} cols={6} />;
   const outstanding = Object.entries(data.totals.outstanding).map(([currency, amount]) => money(amount, currency)).join(" · ") || money("0", "USD");
   const collected = Object.entries(data.totals.paid_this_month).map(([currency, amount]) => money(amount, currency)).join(" · ") || money("0", "USD");
 
@@ -142,7 +142,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan?: Plan; onClose: () => void
   }
 
   return (
-    <Modal title={plan ? `Edit ${plan.name}` : "New plan"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save plan</button></>}>
+    <Modal title={plan ? `Edit ${plan.name}` : "New plan"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save plan</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       {plan && <Banner tone="info">Changing the list price does not change prices already agreed with customers.</Banner>}
       <div className="formgrid">

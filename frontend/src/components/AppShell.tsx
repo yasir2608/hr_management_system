@@ -9,7 +9,7 @@ import { inItem, navGroups, type NavItem } from "./nav";
 import { NotificationBell } from "./NotificationBell";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
-import { humanize, initials } from "./ui";
+import { humanize, initials, PageSpinner, Button } from "./ui";
 
 const ROLE_NAMES: Record<string, string> = {
   owner: "Owner", hr_admin: "HR Administrator", payroll_admin: "Payroll Administrator", manager: "Manager", employee: "Employee",
@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (mustChoose) router.replace("/select-company");
   }, [mustChoose, router]);
 
-  if (status !== "authenticated" || !user || mustChoose) return <div className="loadingpage">Loading your workspace…</div>;
+  if (status !== "authenticated" || !user || mustChoose) return <PageSpinner label="Loading your workspace" />;
 
   if (!company) {
     return (
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="stack">
             {user.platform_role && <Link className="btn primary block" style={{ textAlign: "center" }} href="/overview">Go to the staff console</Link>}
-            <button className="btn block" onClick={() => void signOut()}>Sign out</button>
+            <Button className="btn block" onClick={() => signOut()}>Sign out</Button>
           </div>
         </div>
       </div>
@@ -168,8 +168,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link role="menuitem" href="/select-company">Switch company</Link>
                 )}
                 <Link role="menuitem" href="/account/security">Sign-in &amp; security</Link>
-                <button role="menuitem" onClick={() => void signOutOthers()}>Sign out other devices</button>
-                <button role="menuitem" onClick={() => void signOut()}>Sign out</button>
+                <Button role="menuitem" onClick={() => signOutOthers()}>Sign out other devices</Button>
+                <Button role="menuitem" onClick={() => signOut()}>Sign out</Button>
               </div>
             )}
           </div>

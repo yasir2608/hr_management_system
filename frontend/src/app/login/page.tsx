@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Banner, Field } from "@/components/ui";
+import { Banner, Field, PageSpinner, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ADMIN_URL, APP_URL, currentPortal } from "@/lib/portal";
@@ -110,7 +110,7 @@ export default function LoginPage() {
     }
   }
 
-  if (portal === null) return <div className="loadingpage">Loading…</div>;
+  if (portal === null) return <PageSpinner />;
 
   if (challenge) {
     return (
@@ -136,9 +136,9 @@ export default function LoginPage() {
                 autoFocus
               />
             </Field>
-            <button className="btn primary block" type="submit" disabled={submitting || code.length !== 6}>
-              {submitting ? "Checking…" : "Verify and sign in"}
-            </button>
+            <Button className="btn primary block" type="submit" disabled={submitting || code.length !== 6} busy={submitting} busyText="Checking…">
+              Verify and sign in
+            </Button>
             <button type="button" className="link" style={{ textAlign: "center" }} onClick={() => { setChallenge(null); setCode(""); setError(null); }}>
               Use a different account
             </button>
@@ -193,18 +193,18 @@ export default function LoginPage() {
             <span />
             <Link className="link" href="/forgot-password">Forgot password?</Link>
           </div>
-          <button className="btn primary block" type="submit" disabled={submitting || !email || !password}>
-            {submitting ? "Signing in…" : "Sign in"}
-          </button>
+          <Button className="btn primary block" type="submit" disabled={submitting || !email || !password} busy={submitting} busyText="Signing in…">
+            Sign in
+          </Button>
           {isStaff ? (
             <div className="tiny" style={{ textAlign: "center" }}>
               Signing in to your company? <a className="link" href={`${APP_URL}/login`}>Use the company sign-in</a>
             </div>
           ) : (
             <>
-              <button className="btn block" type="button" onClick={() => void continueWithSso()} disabled={submitting}>
+              <Button className="btn block" type="button" onClick={() => continueWithSso()} disabled={submitting} busyText="Redirecting…">
                 Continue with company SSO
-              </button>
+              </Button>
               {ssoNotice && <div className="tiny" style={{ textAlign: "center" }}>{ssoNotice}</div>}
               <div className="tiny" style={{ textAlign: "center" }}>
                 New to M.Y HRMS? <Link className="link" href="/register">Set up a company workspace</Link>

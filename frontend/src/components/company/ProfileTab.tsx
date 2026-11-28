@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Field, Panel } from "@/components/ui";
+import { Banner, Field, LoadingPanel, Panel, Form, SubmitButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { COUNTRIES } from "@/lib/countries";
@@ -29,7 +29,7 @@ export function ProfileTab() {
     api<Profile>("/company/profile").then(setProfile);
   }, []);
 
-  if (!profile) return <div className="empty">Loading…</div>;
+  if (!profile) return <LoadingPanel body="form" fields={10} />;
 
   const set = (key: keyof Profile) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setSaved(false);
@@ -50,10 +50,10 @@ export function ProfileTab() {
   }
 
   return (
-    <form onSubmit={save}>
+    <Form onSubmit={save}>
       {saved && <Banner tone="success">Company profile saved.</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
-      <Panel title="Company profile" subtitle="Names and contact details used across M.Y HRMS and on documents." right={<button className="btn primary" type="submit">Save profile</button>}>
+      <Panel title="Company profile" subtitle="Names and contact details used across M.Y HRMS and on documents." right={<SubmitButton className="btn primary" busyText="Saving…">Save profile</SubmitButton>}>
         <div className="formgrid">
           <Field label="Trading name" required error={fieldError("name")}>
             <input className="input" value={profile.name} onChange={set("name")} />
@@ -89,6 +89,6 @@ export function ProfileTab() {
           </Field>
         </div>
       </Panel>
-    </form>
+    </Form>
   );
 }

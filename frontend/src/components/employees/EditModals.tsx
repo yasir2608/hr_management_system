@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ImpactPreview } from "@/components/payroll/ImpactPreview";
-import { Banner, Field, Modal } from "@/components/ui";
+import { Banner, Field, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, type CountryField, type Employee } from "@/lib/employees";
 
@@ -57,7 +57,7 @@ export function EditDetailsModal({ employee, personal, onClose, onDone }: Props)
   const body = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value === "" ? null : value]));
 
   return (
-    <Modal title="Edit details" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={saving} onClick={() => void submit(body)}>Save</button></>}>
+    <Modal title="Edit details" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={saving} onClick={() => submit(body)}>Save</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <p className="tiny" style={{ marginTop: 0 }}>Use this to correct details. Job, manager, location and pay changes go through “Record a change” so history is kept.</p>
       <div className="formgrid" style={{ maxHeight: "55vh", overflow: "auto" }}>
@@ -109,7 +109,7 @@ export function RecordChangeModal({ employee, canChangePay, onClose, onDone, ini
   const body = Object.fromEntries([["type", type], ["effective_from", form.effective_from], ["reason", form.reason], ...fields[type].map((key) => [key, form[key] || (key === "currency" ? currency : null)])]);
 
   return (
-    <Modal title="Record a change" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={saving} onClick={() => void submit(body)}>Save change</button></>}>
+    <Modal title="Record a change" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={saving} onClick={() => submit(body)}>Save change</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="What is changing">
@@ -190,7 +190,7 @@ export function PayrollDetailsModal({ employee, onClose, onDone }: Props) {
   const { error, saving, submit, err } = useSubmit(`/employees/${employee.id}/payroll-details`, "PUT", onDone);
 
   return (
-    <Modal title="Payroll details" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={saving} onClick={() => void submit({ tax_details: tax, bank: bank.account_number ? bank : null })}>Save</button></>}>
+    <Modal title="Payroll details" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={saving} onClick={() => submit({ tax_details: tax, bank: bank.account_number ? bank : null })}>Save</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       {!country ? (
         <div className="callout amber">Set the employee&apos;s country of employment first.</div>
@@ -231,7 +231,7 @@ export function ChangeStatusModal({ employee, nextStatuses, onClose, onDone }: P
   const label = (status: string) => ({ invited: "Invited", onboarding: "Onboarding", active: "Active", on_leave: "On leave", ended: "Ended" })[status] ?? status;
 
   return (
-    <Modal title="Change status" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className={`btn ${form.status === "ended" ? "danger" : "primary"}`} disabled={saving} onClick={() => void submit(form)}>Change status</button></>}>
+    <Modal title="Change status" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className={`btn ${form.status === "ended" ? "danger" : "primary"}`} disabled={saving} onClick={() => submit(form)}>Change status</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="New status" error={err("status")}>

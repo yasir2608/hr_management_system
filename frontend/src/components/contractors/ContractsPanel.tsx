@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Table, formatDate, humanize, money } from "@/components/ui";
+import { Badge, Banner, Field, formatDate, humanize, LoadingText, Modal, money, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 
 export type Contract = {
@@ -59,7 +59,7 @@ function ContractModal({ contractorId, contract, onClose, onSaved }: { contracto
   }
 
   return (
-    <Modal title={contract ? "Edit contract" : "Add contract"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save contract</button></>}>
+    <Modal title={contract ? "Edit contract" : "Add contract"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save contract</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="Title" required full error={fieldError("title")}><input className="input" value={draft.title} onChange={(event) => set({ title: event.target.value })} placeholder="e.g. Design retainer 2026" /></Field>
@@ -107,7 +107,7 @@ export function ContractsPanel({ contractorId, canManage }: { contractorId: stri
 
   return (
     <Panel title="Contracts" subtitle="Signed copies are stored privately and every download is recorded." right={canManage && <button className="btn soft" onClick={() => setEditing("new")}>Add contract</button>}>
-      {!contracts ? <span className="muted">Loading…</span> : contracts.length === 0 ? <span className="muted">No contracts yet.</span> : (
+      {!contracts ? <LoadingText lines={3} /> : contracts.length === 0 ? <span className="muted">No contracts yet.</span> : (
         <Table headers={["Contract", "Dates", "Rate", "Status", ""]}>
           {contracts.map((contract) => (
             <tr key={contract.id}>
@@ -116,7 +116,7 @@ export function ContractsPanel({ contractorId, canManage }: { contractorId: stri
               <td>{money(contract.amount, contract.currency)} <span className="tiny">{RATE_LABELS[contract.rate_type]}</span></td>
               <td><Badge status={contract.status} label={humanize(contract.status)} /></td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                {contract.has_signed_document && <button className="btn" onClick={() => void download(`/contractors/${contractorId}/contracts/${contract.id}/signed`)}>Signed copy</button>}{" "}
+                {contract.has_signed_document && <Button className="btn" onClick={() => download(`/contractors/${contractorId}/contracts/${contract.id}/signed`)}>Signed copy</Button>}{" "}
                 {canManage && <button className="btn" onClick={() => setEditing(contract)}>Edit</button>}
               </td>
             </tr>

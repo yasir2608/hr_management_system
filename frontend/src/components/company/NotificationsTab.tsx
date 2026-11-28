@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Field, Panel, Table } from "@/components/ui";
+import { Banner, Field, LoadingPanel, Panel, Table, Form, SubmitButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Category = { key: string; label: string; description: string; reminders: boolean; email: boolean; reminders_on: boolean };
@@ -17,7 +17,7 @@ export function NotificationsTab() {
     void api<Settings>("/company/notification-settings").then(setForm);
   }, []);
 
-  if (!form) return <div className="empty">Loading…</div>;
+  if (!form) return <LoadingPanel body="table" rows={6} cols={3} />;
 
   const setCategory = (key: string, patch: Partial<Category>) =>
     setForm({ ...form, categories: form.categories.map((category) => (category.key === key ? { ...category, ...patch } : category)) });
@@ -43,7 +43,7 @@ export function NotificationsTab() {
   const readOnly = !form.can_manage;
 
   return (
-    <form onSubmit={(event) => void save(event)}>
+    <Form onSubmit={save}>
       {notice && <Banner tone="success">{notice}</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
       <Panel title="Notifications" subtitle="In-product notifications are always on. Choose what is also emailed and what is reminded. Emails never include salary, bank, tax or identity details." bodyless>
@@ -73,8 +73,8 @@ export function NotificationsTab() {
             <input className="input" type="number" min={0} max={5} disabled={readOnly} value={form.max_reminders} onChange={(event) => setForm({ ...form, max_reminders: Number(event.target.value) })} />
           </Field>
         </div>
-        {!readOnly && <div style={{ marginTop: 14 }}><button className="btn primary" type="submit">Save notification settings</button></div>}
+        {!readOnly && <div style={{ marginTop: 14 }}><SubmitButton className="btn primary" busyText="Saving…">Save notification settings</SubmitButton></div>}
       </Panel>
-    </form>
+    </Form>
   );
 }

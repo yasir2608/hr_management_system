@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { FREQUENCY_LABELS, GroupForm, type CountryOption, type PayrollGroup } from "@/components/payroll/GroupForm";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Modal, PageHead, Panel, Person, Table, formatDate } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, Modal, PageHead, Panel, Person, SkeletonPage, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -45,7 +45,7 @@ function GroupPage() {
     }
   }
 
-  if (!detail) return <div className="loadingpage">Loading…</div>;
+  if (!detail) return <SkeletonPage variant="detail" actions={2} />;
   const { group } = detail;
 
   return (
@@ -57,7 +57,7 @@ function GroupPage() {
         actions={<>
           <Link className="btn" href="/payroll/groups">All groups</Link>
           {canManage && <button className="btn" onClick={() => setEditing(true)}>Edit</button>}
-          {canManage && group.member_count === 0 && <button className="btn danger" onClick={() => void run(async () => { const result = await api<{ message: string }>(`/payroll/groups/${id}`, { method: "DELETE" }); router.push("/payroll/groups"); return result; })}>Delete</button>}
+          {canManage && group.member_count === 0 && <Button className="btn danger" onClick={() => run(async () => { const result = await api<{ message: string }>(`/payroll/groups/${id}`, { method: "DELETE" }); router.push("/payroll/groups"); return result; })}>Delete</Button>}
         </>}
       />
       {notice && <Banner tone="success">{notice}</Banner>}
@@ -82,7 +82,7 @@ function GroupPage() {
                 <td><Link href={`/employees/${member.id}`} style={{ textDecoration: "none" }}><Person name={member.name} detail={member.employee_number} /></Link></td>
                 <td>{member.current_job_title ?? "—"}</td>
                 <td><Badge status={member.current_status} /></td>
-                <td style={{ textAlign: "right" }}>{canManage && <button className="btn" onClick={() => void run(() => api(`/payroll/groups/${id}/members/${member.id}`, { method: "DELETE" }))}>Remove</button>}</td>
+                <td style={{ textAlign: "right" }}>{canManage && <Button className="btn" onClick={() => run(() => api(`/payroll/groups/${id}/members/${member.id}`, { method: "DELETE" }))}>Remove</Button>}</td>
               </tr>
             ))}
           </Table>
@@ -92,7 +92,7 @@ function GroupPage() {
         <Modal
           title={`Add employees to ${group.name}`}
           onClose={() => setAdding(false)}
-          footer={<><button className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn primary" disabled={picked.length === 0} onClick={() => void run(async () => { const result = await api<{ message: string }>(`/payroll/groups/${id}/members`, { body: { employee_ids: picked } }); setAdding(false); return result; })}>Add {picked.length || ""}</button></>}
+          footer={<><button className="btn" onClick={() => setAdding(false)}>Cancel</button><Button className="btn primary" disabled={picked.length === 0} onClick={() => run(async () => { const result = await api<{ message: string }>(`/payroll/groups/${id}/members`, { body: { employee_ids: picked } }); setAdding(false); return result; })}>Add {picked.length || ""}</Button></>}
         >
           {detail.candidates.length === 0 ? <span className="muted">Everyone who works in this country is already in this group.</span> : (
             <div className="stack">

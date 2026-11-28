@@ -12,7 +12,7 @@ import { RecalculationChanges } from "@/components/payroll/RecalculationChanges"
 import { RunComparisonPanel } from "@/components/payroll/RunComparisonPanel";
 import { RunIssuesPanel, type IssueSummary } from "@/components/payroll/RunIssuesPanel";
 import { RunResults, type Results } from "@/components/payroll/RunResults";
-import { Badge, Banner, PageHead, Panel, Person, Stat, Table, formatDate, formatDateTime, humanize, money, Field, Modal } from "@/components/ui";
+import { Badge, Banner, Field, formatDate, formatDateTime, humanize, Modal, money, PageHead, Panel, Person, SkeletonPage, Stat, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -116,7 +116,7 @@ function RunPage() {
     }
   }
 
-  if (!run) return <div className="loadingpage">Loading…</div>;
+  if (!run) return <SkeletonPage variant="list" stats={4} cols={6} actions={2} />;
   const included = run.lines.filter((line) => line.included);
   const excluded = run.lines.filter((line) => !line.included);
   const amount = (value: string | null) => (run.amounts_restricted ? <span className="badge gray">Restricted</span> : money(value, run.currency));
@@ -129,14 +129,14 @@ function RunPage() {
         subtitle={`Pay date ${formatDate(run.pay_date)} · ${run.currency} · started by ${run.created_by ?? "—"}`}
         actions={<>
           <Link className="btn" href="/payroll/runs">All runs</Link>
-          {can("payroll.run") && run.status !== "approved" && run.status !== "cancelled" && <button className="btn danger" onClick={() => void cancel()}>Cancel run</button>}
-          {can("payroll.run") && (run.status === "draft" || run.status === "calculated") && <button className="btn primary" disabled={calculating} onClick={() => void calculate()}>{calculating ? "Calculating…" : run.status === "calculated" ? "Calculate again" : "Calculate"}</button>}
-          {can("payroll.run") && ["draft", "calculated", "in_review"].includes(run.status) && <button className="btn" disabled={calculating} onClick={() => void refresh()}>Gather inputs again</button>}
-          {run.status === "in_review" && run.approval.requires_second_review && !run.approval.second_reviewed_at && (can("payroll.run") || can("payroll.approve")) && run.approval.prepared_by_id !== user?.id && <button className="btn" onClick={() => void step("second-review", "Second review recorded.")}>Complete second review</button>}
+          {can("payroll.run") && run.status !== "approved" && run.status !== "cancelled" && <Button className="btn danger" onClick={() => cancel()}>Cancel run</Button>}
+          {can("payroll.run") && (run.status === "draft" || run.status === "calculated") && <Button className="btn primary" disabled={calculating} onClick={() => calculate()}>{calculating ? "Calculating…" : run.status === "calculated" ? "Calculate again" : "Calculate"}</Button>}
+          {can("payroll.run") && ["draft", "calculated", "in_review"].includes(run.status) && <Button className="btn" disabled={calculating} onClick={() => refresh()}>Gather inputs again</Button>}
+          {run.status === "in_review" && run.approval.requires_second_review && !run.approval.second_reviewed_at && (can("payroll.run") || can("payroll.approve")) && run.approval.prepared_by_id !== user?.id && <Button className="btn" onClick={() => step("second-review", "Second review recorded.")}>Complete second review</Button>}
           {run.status === "approved" && can("payroll.run") && <button className="btn" onClick={() => setCorrecting(true)}>Correct this run</button>}
           {run.status === "approved" && can("payroll.export") && <button className="btn primary" onClick={() => setCreatingBankFile(true)}>Create bank file</button>}
           {run.status === "in_review" && can("payroll.approve") && <button className="btn primary" disabled={!issueSummary?.can_approve || (run.approval.requires_second_review && !run.approval.second_reviewed_at)} onClick={() => setApproving(true)}>Approve run</button>}
-          {can("payroll.run") && run.status === "calculated" && (issueSummary?.blocking ?? 1) === 0 && <button className="btn primary" onClick={() => void submitForReview()}>Send for review</button>}
+          {can("payroll.run") && run.status === "calculated" && (issueSummary?.blocking ?? 1) === 0 && <Button className="btn primary" onClick={() => submitForReview()}>Send for review</Button>}
         </>}
       />
       {notice && <Banner tone="success">{notice}</Banner>}
@@ -158,7 +158,7 @@ function RunPage() {
       {run.status === "approved" && <Banner tone="success">Approved by {run.approval.approved_by ?? "—"} on {run.approval.approved_at ? formatDateTime(run.approval.approved_at) : "—"}{run.approval.note && ` (“${run.approval.note}”)`}. This run is locked: its figures, inputs and tax rule versions are kept exactly as approved.</Banner>}
       {run.status === "in_review" && run.approval.requires_second_review && <Banner tone="info">{run.approval.second_reviewed_at ? `Second review completed by ${run.approval.second_reviewed_by}.` : "This payroll needs a second review by someone other than the preparer before it can be approved."}</Banner>}
       {approving && (
-        <Modal title="Approve payroll run" onClose={() => setApproving(false)} footer={<><button className="btn" onClick={() => setApproving(false)}>Cancel</button><button className="btn primary" onClick={() => void step("approve", "Run approved and locked.")}>Approve and lock</button></>}>
+        <Modal title="Approve payroll run" onClose={() => setApproving(false)} footer={<><button className="btn" onClick={() => setApproving(false)}>Cancel</button><Button className="btn primary" onClick={() => step("approve", "Run approved and locked.")}>Approve and lock</Button></>}>
           <div className="callout">Approving locks this run. It can no longer be recalculated or cancelled; any later fix goes through a recorded correction.</div>
           <Field label="Note" optional><input className="input" value={approvalNote} onChange={(event) => setApprovalNote(event.target.value)} placeholder="e.g. Checked against the March budget" /></Field>
         </Modal>

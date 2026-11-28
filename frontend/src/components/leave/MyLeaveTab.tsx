@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalDetail, approvalStatus } from "@/components/approvals/ApprovalDetail";
-import { Banner, EmptyState, Field, formatDate, Modal, Panel, Stat, Table } from "@/components/ui";
+import { Banner, EmptyState, Field, formatDate, Modal, Panel, Stat, Table, SkeletonRows, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { Balance } from "./BalancesTab";
 import type { LeaveType } from "./LeaveTypesTab";
@@ -110,6 +110,7 @@ export function MyLeaveTab() {
           <EmptyState icon="☀" title="No leave requests yet" />
         ) : (
           <Table headers={["Leave type", "Dates", "Days", "Status", "Reason", ""]}>
+            {!requests && <SkeletonRows rows={6} cols={6} person={false} />}
             {requests?.map((row) => (
               <tr key={row.id}>
                 <td><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 5, background: row.leave_type?.color, marginRight: 7 }} />{row.leave_type?.name}</td>
@@ -121,7 +122,7 @@ export function MyLeaveTab() {
                   {(["pending", "info_requested"].includes(row.status) || (row.status === "approved" && row.start_date > today)) && (
                     <div className="row" style={{ justifyContent: "flex-end" }}>
                       <button className="btn" onClick={() => { setError(null); setDays(null); setForm({ id: row.id, leave_type_id: row.leave_type?.id ?? "", start_date: row.start_date, end_date: row.end_date, start_half: row.start_half, end_half: row.end_half, reason: row.reason ?? "" }); }}>Change</button>
-                      <button className="btn danger" onClick={() => void cancelRequest(row.id)}>{row.status === "approved" ? "Cancel" : "Withdraw"}</button>
+                      <Button className="btn danger" onClick={() => cancelRequest(row.id)}>{row.status === "approved" ? "Cancel" : "Withdraw"}</Button>
                     </div>
                   )}
                 </td>
@@ -136,7 +137,7 @@ export function MyLeaveTab() {
         </Modal>
       )}
       {form && (
-        <Modal title={form.id ? "Change leave request" : "Request leave"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><button className="btn primary" onClick={() => void send()}>Send request</button></>}>
+        <Modal title={form.id ? "Change leave request" : "Request leave"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><Button className="btn primary" onClick={() => send()}>Send request</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             <Field label="Leave type" full error={error?.errors.leave_type_id?.[0]}>

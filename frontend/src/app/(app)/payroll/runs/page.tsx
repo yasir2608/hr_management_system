@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, Modal, PageHead, Panel, Table, formatDate, humanize } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, humanize, LoadingTable, LoadingText, Modal, PageHead, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -47,7 +47,7 @@ function NewRunModal({ groups, onClose }: { groups: Group[]; onClose: () => void
   }
 
   return (
-    <Modal title="Start a draft payroll run" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!periodStart || starting} onClick={() => void start()}>{starting ? "Gathering inputs…" : "Start draft run"}</button></>}>
+    <Modal title="Start a draft payroll run" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={!periodStart || starting} onClick={() => start()}>{starting ? "Gathering inputs…" : "Start draft run"}</Button></>}>
       {error && <Banner tone="error">{error.errors.group_id?.[0] ?? error.errors.period_start?.[0] ?? error.message}</Banner>}
       <div className="stack">
         <Field label="Payroll group" required>
@@ -56,7 +56,7 @@ function NewRunModal({ groups, onClose }: { groups: Group[]; onClose: () => void
           </select>
         </Field>
         <Field label="Pay period" required>
-          {periods === null ? <span className="muted">Loading…</span> : periods.length === 0 ? <span className="muted">No pay periods: set up the schedule first.</span> : (
+          {periods === null ? <LoadingText lines={3} label="Loading pay periods" /> : periods.length === 0 ? <span className="muted">No pay periods: set up the schedule first.</span> : (
             <div className="stack">
               {periods.map((period) => (
                 <label key={period.start} className="checkrow" style={{ opacity: period.run ? 0.6 : 1 }}>
@@ -96,7 +96,7 @@ function RunsPage() {
     <>
       <PageHead eyebrow="Payroll" title="Payroll runs" subtitle="One run per payroll group and pay period: draft, calculate, review and approve." actions={can("payroll.run") && groups.length > 0 && <button className="btn primary" onClick={() => setCreating(true)}>Start draft run</button>} />
       <Panel bodyless>
-        {runs === null ? <div className="empty">Loading…</div> : runs.length === 0 ? <EmptyState title="No payroll runs yet">Start a draft run for a payroll group and pay period.</EmptyState> : (
+        {runs === null ? <LoadingTable rows={6} cols={6} person={false} /> : runs.length === 0 ? <EmptyState title="No payroll runs yet">Start a draft run for a payroll group and pay period.</EmptyState> : (
           <Table headers={["Group", "Pay period", "Pay date", "Employees", "Status"]}>
             {runs.map((run) => (
               <tr key={run.id}>

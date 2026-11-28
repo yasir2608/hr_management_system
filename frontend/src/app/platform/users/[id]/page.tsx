@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, Modal, PageHead, Panel, Table, formatDate, formatDateTime, humanize } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, formatDateTime, humanize, Modal, PageHead, Panel, SkeletonPage, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -53,7 +53,7 @@ export default function PlatformUserPage() {
     }
   }
 
-  if (!detail) return <div className="empty">Loading…</div>;
+  if (!detail) return <SkeletonPage variant="detail" actions={2} />;
   const { user } = detail;
   const locked = user.status === "disabled";
 
@@ -124,7 +124,7 @@ export default function PlatformUserPage() {
         <Modal
           title={ACTIONS[action].title}
           onClose={() => { setAction(null); setError(null); }}
-          footer={<><button className="btn" onClick={() => setAction(null)}>Cancel</button><button className={`btn ${ACTIONS[action].danger ? "danger" : "primary"}`} onClick={() => void run()}>{ACTIONS[action].button}</button></>}
+          footer={<><button className="btn" onClick={() => setAction(null)}>Cancel</button><Button className={`btn ${ACTIONS[action].danger ? "danger" : "primary"}`} onClick={() => run()}>{ACTIONS[action].button}</Button></>}
         >
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="callout">{ACTIONS[action].explain}</div>

@@ -5,7 +5,7 @@ import { Guard } from "@/components/Guard";
 import { InviteModal } from "@/components/users/InviteModal";
 import { ManageUserModal } from "@/components/users/ManageUserModal";
 import { SupportAccessPanel } from "@/components/users/SupportAccessPanel";
-import { Badge, Banner, EmptyState, formatDateTime, PageHead, Panel, Person, Stat, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDateTime, PageHead, Panel, Person, Stat, Table, SkeletonRows, Button, Skeleton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { roleLabel, type UserRow } from "@/lib/users";
@@ -102,8 +102,8 @@ function UsersPage() {
                   <td style={{ textAlign: "right" }}>
                     {canManage && (
                       <div className="row" style={{ justifyContent: "flex-end" }}>
-                        <button className="btn" onClick={() => void act(`/invitations/${invitation.id}/resend`, "POST")}>Resend</button>
-                        {invitation.status === "pending" && <button className="btn danger" onClick={() => void act(`/invitations/${invitation.id}`, "DELETE")}>Cancel</button>}
+                        <Button className="btn" onClick={() => act(`/invitations/${invitation.id}/resend`, "POST")}>Resend</Button>
+                        {invitation.status === "pending" && <Button className="btn danger" onClick={() => act(`/invitations/${invitation.id}`, "DELETE")}>Cancel</Button>}
                       </div>
                     )}
                   </td>
@@ -114,9 +114,9 @@ function UsersPage() {
         </div>
       )}
       <div className="grid stats">
-        <Stat label="Active users" value={counts.active ?? 0} />
-        <Stat label="Suspended" value={counts.suspended ?? 0} />
-        <Stat label="Removed" value={counts.removed ?? 0} note="Kept for access history" />
+        <Stat label="Active users" value={users ? counts.active ?? 0 : <Skeleton width={44} height={26} />} />
+        <Stat label="Suspended" value={users ? counts.suspended ?? 0 : <Skeleton width={44} height={26} />} />
+        <Stat label="Removed" value={users ? counts.removed ?? 0 : <Skeleton width={44} height={26} />} note="Kept for access history" />
         <Stat label="Showing" value={users?.length ?? "—"} />
       </div>
       <Panel
@@ -138,6 +138,7 @@ function UsersPage() {
           <EmptyState title="No users match" />
         ) : (
           <Table headers={["Person", "Roles", "Status", "Last sign-in", ""]}>
+            {!users && <SkeletonRows rows={6} cols={5} />}
             {users?.map((user) => (
               <tr key={user.id}>
                 <td><Person name={user.name} detail={user.email} /></td>

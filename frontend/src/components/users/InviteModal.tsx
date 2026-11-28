@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Field, Modal } from "@/components/ui";
+import { Banner, Field, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Option = { id: string; name: string };
@@ -75,7 +75,7 @@ export function InviteModal({ roles, onClose, onSent }: { roles: Option[]; onClo
     <Modal
       title="Invite a user"
       onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={sending} onClick={() => void send()}>Send invitation</button></>}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={sending} onClick={() => send()}>Send invitation</Button></>}
     >
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">

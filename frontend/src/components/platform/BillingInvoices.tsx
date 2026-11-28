@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, money } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, money, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export type BillingInvoice = {
@@ -46,7 +46,7 @@ export function InvoicesPanel({ companyId }: { companyId: string }) {
     void load();
   }, [load]);
 
-  if (!data) return null;
+  if (!data) return <LoadingPanel body="table" rows={5} cols={5} />;
   const done = (message: string) => { setEditing(null); setVoiding(null); setPaying(null); setUndoing(null); setNotice(message); void load(); };
 
   return (
@@ -113,7 +113,7 @@ function InvoiceForm({ companyId, invoice, suggestion, onClose, onSaved }: { com
   }
 
   return (
-    <Modal title={invoice ? `Correct ${invoice.reference}` : "New invoice"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save invoice</button></>}>
+    <Modal title={invoice ? `Correct ${invoice.reference}` : "New invoice"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save invoice</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       {!invoice && suggestion && <Banner tone="info">Suggested from {suggestion.plan_name}: {suggestion.basis}. Change anything that differs from what was agreed.</Banner>}
       <div className="formgrid">
@@ -145,7 +145,7 @@ function VoidInvoice({ companyId, invoice, onClose, onSaved }: { companyId: stri
   }
 
   return (
-    <Modal title={`Void ${invoice.reference}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn danger" onClick={() => void save()}>Void invoice</button></>}>
+    <Modal title={`Void ${invoice.reference}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn danger" onClick={() => save()}>Void invoice</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <p className="tiny" style={{ marginBottom: 10 }}>The invoice is kept for the record, marked void.</p>
       <Field label="Reason" required error={error?.errors.reason?.[0]}><textarea className="input" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} /></Field>
@@ -172,7 +172,7 @@ function RecordPayment({ companyId, invoice, methods, onClose, onSaved }: { comp
   }
 
   return (
-    <Modal title={`Mark ${invoice.reference} paid`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Mark paid</button></>}>
+    <Modal title={`Mark ${invoice.reference} paid`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Mark paid</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <Banner tone="info">Only mark the invoice paid once {money(invoice.amount, invoice.currency)} is confirmed received. M.Y HRMS does not collect payments itself.</Banner>
       <div className="formgrid">
@@ -204,7 +204,7 @@ function UndoPayment({ companyId, invoice, onClose, onSaved }: { companyId: stri
   }
 
   return (
-    <Modal title={`Undo payment on ${invoice.reference}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn danger" onClick={() => void save()}>Undo payment</button></>}>
+    <Modal title={`Undo payment on ${invoice.reference}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn danger" onClick={() => save()}>Undo payment</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <p className="tiny" style={{ marginBottom: 10 }}>The invoice goes back to issued. The removed payment and your reason stay in the activity history.</p>
       <Field label="Reason" required error={error?.errors.reason?.[0]}><textarea className="input" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} /></Field>

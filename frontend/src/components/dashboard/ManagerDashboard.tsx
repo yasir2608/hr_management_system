@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Person, Stat, Table, formatDateTime, initials } from "@/components/ui";
+import { Badge, Banner, Field, Modal, Panel, Person, Stat, Table, formatDateTime, initials, SkeletonPage, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Member = { id: string; name: string; job_title: string | null; location: string | null; direct_report: boolean; clock_in_at: string | null; today: { status: string; label: string } };
@@ -41,7 +41,7 @@ export function ManagerDashboard() {
     }
   }
 
-  if (!data) return <div className="empty">Loading your team…</div>;
+  if (!data) return <SkeletonPage variant="dashboard" stats={4} head={false} label="Loading your team" />;
   const { totals } = data;
 
   return (
@@ -60,7 +60,7 @@ export function ManagerDashboard() {
             <div className="mini">{initials(request.requested_by ?? "?")}</div>
             <div className="info"><b>{request.title}</b><small>{request.summary ?? ""}{request.summary ? " · " : ""}asked {formatDateTime(request.created_at)}</small></div>
             <button className="btn" onClick={() => setDeclining(request)}>Decline</button>
-            <button className="btn primary" onClick={() => void decide(request, "approve")}>Approve</button>
+            <Button className="btn primary" onClick={() => decide(request, "approve")}>Approve</Button>
           </div>
         ))}
       </Panel>
@@ -79,7 +79,7 @@ export function ManagerDashboard() {
         )}
       </Panel>
       {declining && (
-        <Modal title={`Decline: ${declining.title}`} onClose={() => setDeclining(null)} footer={<><button className="btn" onClick={() => setDeclining(null)}>Cancel</button><button className="btn danger" onClick={() => void decide(declining, "decline", comment)}>Decline</button></>}>
+        <Modal title={`Decline: ${declining.title}`} onClose={() => setDeclining(null)} footer={<><button className="btn" onClick={() => setDeclining(null)}>Cancel</button><Button className="btn danger" onClick={() => decide(declining, "decline", comment)}>Decline</Button></>}>
           <Field label="Reason" hint="The person who asked will see this.">
             <textarea className="input" rows={3} value={comment} onChange={(event) => setComment(event.target.value)} />
           </Field>

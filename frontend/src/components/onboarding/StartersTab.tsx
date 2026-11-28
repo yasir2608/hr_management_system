@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, formatDate, Panel, Person, Table } from "@/components/ui";
+import { Badge, EmptyState, formatDate, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import { statusLabel } from "@/lib/employees";
 
@@ -29,6 +29,7 @@ export function StartersTab() {
         <EmptyState icon="✓" title="Nobody is onboarding">Start onboarding from an employee&apos;s page.</EmptyState>
       ) : (
         <Table headers={["Employee", "Start date", "Progress", "Attention", "Status"]}>
+          {!rows && <SkeletonRows rows={6} cols={5} />}
           {rows?.map((row) => (
             <tr key={row.employee.id}>
               <td><Link href={`/employees/${row.employee.id}?tab=onboarding`} style={{ textDecoration: "none" }}><Person name={row.employee.full_name} detail={row.employee.job_title} /></Link></td>

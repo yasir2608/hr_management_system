@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Table, formatDateTime, humanize, money } from "@/components/ui";
+import { Badge, Banner, Field, Modal, Panel, Table, formatDateTime, humanize, money, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export type Correction = {
@@ -36,7 +36,7 @@ export function CorrectRunModal({ runId, employees, onClose }: { runId: string; 
   }
 
   return (
-    <Modal title="Correct this approved run" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void start()}>Start correction</button></>}>
+    <Modal title="Correct this approved run" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => start()}>Start correction</Button></>}>
       {error && <Banner tone="error">{error.errors.run?.[0] ?? error.message}</Banner>}
       <div className="callout">The approved run is never changed. The correction is a new run that is calculated, reviewed and approved on its own, and both stay on record.</div>
       <div className="stack">

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalDetail, approvalStatus } from "@/components/approvals/ApprovalDetail";
-import { EmptyState, Modal, Panel, Person, Table } from "@/components/ui";
+import { EmptyState, Modal, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import { LeaveContext } from "./LeaveContext";
 import { dateRange, type LeaveRequestRow } from "./MyLeaveTab";
@@ -40,6 +40,7 @@ export function RequestsTab() {
           <EmptyState icon="☀" title="No requests here" />
         ) : (
           <Table headers={["Employee", "Leave type", "Dates", "Days", "Status", ""]}>
+            {!rows && <SkeletonRows rows={6} cols={6} />}
             {rows?.map((row) => (
               <tr key={row.id}>
                 <td>{row.employee && <Person name={row.employee.full_name} />}</td>

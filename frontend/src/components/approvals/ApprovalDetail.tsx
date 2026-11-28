@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, formatDateTime, humanize, Panel } from "@/components/ui";
+import { Badge, Banner, Field, formatDateTime, humanize, LoadingPanel, Panel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export type Approval = {
@@ -64,7 +64,7 @@ export function ApprovalDetail({ id, onChanged, members = [] }: { id: string; on
     }
   }
 
-  if (!approval) return <div className="empty">Loading…</div>;
+  if (!approval) return <LoadingPanel body="text" lines={6} />;
 
   return (
     <Panel title={<>{approval.title} {approvalStatus[approval.status]}</>} subtitle={`Requested by ${approval.requested_by ?? "—"} · ${formatDateTime(approval.created_at)}`}>
@@ -101,16 +101,16 @@ export function ApprovalDetail({ id, onChanged, members = [] }: { id: string; on
               <textarea className="input" value={comment} onChange={(event) => setComment(event.target.value)} />
             </Field>
             <div className="row" style={{ justifyContent: "flex-start" }}>
-              <button className="btn primary" onClick={() => void post("decide", { decision: "approve", comment })}>Approve</button>
-              <button className="btn" onClick={() => void post("decide", { decision: "request_info", comment })}>Ask for information</button>
-              <button className="btn danger" onClick={() => void post("decide", { decision: "decline", comment })}>Decline</button>
+              <Button className="btn primary" onClick={() => post("decide", { decision: "approve", comment })}>Approve</Button>
+              <Button className="btn" onClick={() => post("decide", { decision: "request_info", comment })}>Ask for information</Button>
+              <Button className="btn danger" onClick={() => post("decide", { decision: "decline", comment })}>Decline</Button>
             </div>
           </div>
         )}
         {approval.is_mine && approval.status === "info_requested" && (
           <div className="stack">
             <Field label="Your answer"><textarea className="input" value={comment} onChange={(event) => setComment(event.target.value)} /></Field>
-            <div><button className="btn primary" onClick={() => void post("info", { comment })}>Send answer</button></div>
+            <div><Button className="btn primary" onClick={() => post("info", { comment })}>Send answer</Button></div>
           </div>
         )}
         {approval.can_reassign && members.length > 0 && (
@@ -119,7 +119,7 @@ export function ApprovalDetail({ id, onChanged, members = [] }: { id: string; on
               <option value="">Reassign to…</option>
               {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
             </select>
-            <button className="btn" disabled={!reassignTo} onClick={() => void post("reassign", { approver_user_id: reassignTo, comment })}>Reassign</button>
+            <Button className="btn" disabled={!reassignTo} onClick={() => post("reassign", { approver_user_id: reassignTo, comment })}>Reassign</Button>
           </div>
         )}
       </div>

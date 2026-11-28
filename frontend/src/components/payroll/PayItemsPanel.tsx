@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Table, formatDate, money } from "@/components/ui";
+import { Badge, Banner, Field, formatDate, LoadingText, Modal, money, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ImpactPreview } from "./ImpactPreview";
 
@@ -60,7 +60,7 @@ function ItemModal({ employeeId, action, currency, onClose, onSaved }: { employe
   const title = action.type === "add" ? `Add ${label}` : action.type === "change" ? `Change “${item!.name}” from a date` : action.type === "end" ? `End “${item!.name}”` : `Edit “${item!.name}”`;
 
   return (
-    <Modal title={title} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save</button></>}>
+    <Modal title={title} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       {action.type === "change" && (
         <div className="formgrid">
@@ -148,7 +148,7 @@ export function PayItemsPanel({ employeeId, currency }: { employeeId: string; cu
     >
       {notice && <Banner tone="success">{notice}</Banner>}
       {error && <Banner tone="error">{error}</Banner>}
-      {!listing ? <span className="muted">Loading…</span> : listing.data.length === 0 ? <span className="muted">No allowances or deductions.</span> : (
+      {!listing ? <LoadingText lines={3} /> : listing.data.length === 0 ? <span className="muted">No allowances or deductions.</span> : (
         <Table headers={["Item", "Amount", "Dates", "Status", ""]}>
           {listing.data.map((item) => (
             <tr key={item.id}>
@@ -163,7 +163,7 @@ export function PayItemsPanel({ employeeId, currency }: { employeeId: string; cu
                 {listing.can_manage && item.status !== "ended" && <>
                   <button className="btn" onClick={() => setAction({ type: "edit", item })}>Edit</button>{" "}
                   {item.status === "active" && <><button className="btn" onClick={() => setAction({ type: "change", item })}>Change from a date</button>{" "}<button className="btn" onClick={() => setAction({ type: "end", item })}>End</button></>}
-                  {item.status === "scheduled" && <button className="btn danger" onClick={() => void remove(item)}>Remove</button>}
+                  {item.status === "scheduled" && <Button className="btn danger" onClick={() => remove(item)}>Remove</Button>}
                 </>}
               </td>
             </tr>

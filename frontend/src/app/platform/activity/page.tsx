@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EmptyState, PageHead, Panel, Table, formatDateTime, humanize } from "@/components/ui";
+import { EmptyState, PageHead, Panel, Table, formatDateTime, humanize, SkeletonRows, Button } from "@/components/ui";
 import { api, download } from "@/lib/api";
 
 type Entry = {
@@ -38,7 +38,7 @@ export default function PlatformActivityPage() {
         eyebrow="Staff console"
         title="Platform activity"
         subtitle="Everything M.Y HRMS staff have done across customer companies. Entries cannot be edited or removed."
-        actions={<button className="btn" onClick={() => void download("/platform/activity/export", filters)}>Export CSV</button>}
+        actions={<Button className="btn" onClick={() => download("/platform/activity/export", filters)}>Export CSV</Button>}
       />
       <Panel
         title={listing ? `${listing.total} entr${listing.total === 1 ? "y" : "ies"}` : "Activity"}
@@ -61,6 +61,7 @@ export default function PlatformActivityPage() {
       >
         {listing && listing.data.length === 0 ? <EmptyState title="No activity matches these filters" /> : (
           <Table headers={["When", "Staff", "What", "Company or user", "Reason"]}>
+            {!listing && <SkeletonRows rows={6} cols={5} person={false} />}
             {listing?.data.map((entry) => (
               <tr key={entry.id}>
                 <td style={{ whiteSpace: "nowrap" }}>{formatDateTime(entry.created_at)}<div className="tiny">{entry.ip_address}</div></td>

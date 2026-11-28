@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, formatDateTime, PageHead, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDateTime, LoadingTable, LoadingText, PageHead, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Attempt = {
@@ -60,14 +60,14 @@ export default function SecurityPage() {
         eyebrow="Account"
         title="Sign-in & security"
         subtitle="Review recent sign-ins to your account. If you do not recognise one, reset your password and sign out other devices."
-        actions={<button className="btn" onClick={() => void signOutOthers()}>Sign out other devices</button>}
+        actions={<Button className="btn" onClick={() => signOutOthers()}>Sign out other devices</Button>}
       />
       {notice && <Banner tone="success">{notice}</Banner>}
       {error && <Banner tone="error">{error}</Banner>}
       <div style={{ marginBottom: 15 }}>
         <Panel title="Two-step verification" subtitle="Ask for a 6-digit code from your email each time you sign in.">
           {mfa === null ? (
-            <span className="muted">Loading…</span>
+            <LoadingText lines={1} />
           ) : mfa.required_by_company ? (
             <div className="callout blue">One of your companies requires two-step verification, so it is always on for your account.</div>
           ) : (
@@ -80,7 +80,7 @@ export default function SecurityPage() {
       </div>
       <Panel title="Recent sign-in activity" subtitle="The last 50 attempts, newest first." bodyless>
         {attempts === null && !error ? (
-          <div className="empty">Loading…</div>
+          <LoadingTable rows={6} cols={4} person={false} />
         ) : attempts && attempts.length === 0 ? (
           <EmptyState title="No sign-in activity yet" />
         ) : (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
 import { BankExportsTable, type BankExport } from "@/components/payroll/BankFile";
-import { Banner, EmptyState, PageHead, Panel } from "@/components/ui";
+import { Banner, EmptyState, PageHead, Panel, SkeletonPage } from "@/components/ui";
 import { api } from "@/lib/api";
 
 const FILTERS = [
@@ -28,7 +28,7 @@ function BankExportsPage() {
     void load();
   }, [load]);
 
-  if (!data) return <div className="loadingpage">Loading…</div>;
+  if (!data) return <SkeletonPage variant="list" cols={5} />;
 
   return (
     <>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, PageHead, Panel } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, PageHead, Panel, SkeletonPage, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Shift = { id: string; clock_in_local: string; clock_out_local: string | null; minutes: number; note: string | null };
@@ -62,7 +62,7 @@ function ClockPage() {
   }
 
   if (problem) return <><PageHead eyebrow="Time & attendance" title="Clock in and out" /><EmptyState icon="◷" title={problem} /></>;
-  if (!status) return <div className="loadingpage">Loading…</div>;
+  if (!status) return <SkeletonPage variant="dashboard" actions={0} />;
 
   const localTime = now.toLocaleTimeString([], { timeZone: status.timezone, hour: "2-digit", minute: "2-digit" });
   const localDate = now.toLocaleDateString([], { timeZone: status.timezone, weekday: "long", day: "numeric", month: "long" });
@@ -84,9 +84,9 @@ function ClockPage() {
             <div className="stack">
               <Field label="Note" optional><input className="input" value={note} onChange={(event) => setNote(event.target.value)} placeholder="e.g. Working from the client site" /></Field>
               {status.clocked_in ? (
-                <button className="btn danger block" style={{ padding: 14 }} disabled={busy} onClick={() => void press("out")}>Clock out</button>
+                <Button className="btn danger block" style={{ padding: 14 }} disabled={busy} onClick={() => press("out")}>Clock out</Button>
               ) : (
-                <button className="btn primary block" style={{ padding: 14 }} disabled={busy} onClick={() => void press("in")}>Clock in</button>
+                <Button className="btn primary block" style={{ padding: 14 }} disabled={busy} onClick={() => press("in")}>Clock in</Button>
               )}
             </div>
           </Panel>

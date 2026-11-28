@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Banner, Field } from "@/components/ui";
+import { Banner, Field, Button } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { SessionUser } from "@/lib/types";
@@ -88,7 +88,7 @@ export default function AcceptInvitationPage() {
                 </Field>
               </>
             )}
-            <button className="btn primary block" type="submit" disabled={submitting}>{submitting ? "Joining…" : "Accept and continue"}</button>
+            <Button className="btn primary block" type="submit" disabled={submitting} busy={submitting} busyText="Joining…">Accept and continue</Button>
           </div>
         )}
       </form>

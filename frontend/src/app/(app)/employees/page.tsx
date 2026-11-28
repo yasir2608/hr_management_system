@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, formatDate, PageHead, Panel, Person, Stat, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, PageHead, Panel, Person, Stat, Table, SkeletonRows, Button, Skeleton } from "@/components/ui";
 import { api, download } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { COUNTRIES, countryName } from "@/lib/countries";
@@ -61,7 +61,7 @@ function EmployeesPage() {
         subtitle="Keep employee details, employment history and payroll readiness in one place."
         actions={
           <>
-            {can("employees.view") && <button className="btn" title="Downloads the people shown, with these filters" onClick={() => void download("/employees/export", filters)}>Export CSV</button>}
+            {can("employees.view") && <Button className="btn" title="Downloads the people shown, with these filters" onClick={() => download("/employees/export", filters)}>Export CSV</Button>}
             {can("employees.import") && <Link className="btn" href="/employees/import">Import</Link>}
             {can("employees.manage") && <Link className="btn primary" href="/employees/new">Add employee</Link>}
           </>
@@ -69,10 +69,10 @@ function EmployeesPage() {
       />
       {flash && <Banner tone="success">{flash}</Banner>}
       <div className="grid stats">
-        <Stat label="Active" value={counts.active ?? 0} />
-        <Stat label="Onboarding" value={counts.onboarding ?? 0} />
-        <Stat label="On leave" value={counts.on_leave ?? 0} />
-        <Stat label="Ended" value={counts.ended ?? 0} note="Records are kept" />
+        <Stat label="Active" value={directory ? counts.active ?? 0 : <Skeleton width={44} height={26} />} />
+        <Stat label="Onboarding" value={directory ? counts.onboarding ?? 0 : <Skeleton width={44} height={26} />} />
+        <Stat label="On leave" value={directory ? counts.on_leave ?? 0 : <Skeleton width={44} height={26} />} />
+        <Stat label="Ended" value={directory ? counts.ended ?? 0 : <Skeleton width={44} height={26} />} note="Records are kept" />
       </div>
       <Panel
         title="Directory"
@@ -116,6 +116,7 @@ function EmployeesPage() {
           </EmptyState>
         ) : (
           <Table headers={["Employee", "Number", "Department / team", "Country", "Start date", "Status"]}>
+            {!directory && <SkeletonRows rows={6} cols={6} />}
             {directory?.data.map((employee) => (
               <tr key={employee.id}>
                 <td><Link href={`/employees/${employee.id}`} style={{ textDecoration: "none" }}><Person name={employee.full_name} detail={employee.current_job_title} /></Link></td>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, money } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, money, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export type Plan = {
@@ -42,7 +42,7 @@ export function SubscriptionPanel({ companyId }: { companyId: string }) {
     void load();
   }, [load]);
 
-  if (!data) return null;
+  if (!data) return <LoadingPanel body="text" lines={5} />;
   const { current } = data;
 
   return (
@@ -99,7 +99,7 @@ function RecordAgreement({ companyId, plans, onClose, onSaved }: { companyId: st
   }
 
   return (
-    <Modal title="Record agreement" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!plan} onClick={() => void save()}>Save agreement</button></>}>
+    <Modal title="Record agreement" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" disabled={!plan} onClick={() => save()}>Save agreement</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       {plans.length === 0 ? <EmptyState title="No active plans">Create a plan on the Billing page first.</EmptyState> : (
         <div className="formgrid">
@@ -154,7 +154,7 @@ function EndAgreement({ companyId, subscription, onClose, onSaved }: { companyId
   }
 
   return (
-    <Modal title={`End ${subscription.plan_name}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn danger" onClick={() => void save()}>End agreement</button></>}>
+    <Modal title={`End ${subscription.plan_name}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn danger" onClick={() => save()}>End agreement</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="Last day" required error={error?.errors.ends_on?.[0]}><input className="input" type="date" value={endsOn} onChange={(event) => setEndsOn(event.target.value)} /></Field>

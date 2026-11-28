@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, Modal, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, SkeletonRows, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -65,13 +65,14 @@ export function LeaveTypesTab() {
       <Panel
         title="Leave types"
         subtitle="What kinds of leave people can take, whether it is paid, whether an allowance is tracked, and who approves it."
-        right={canManage && <div className="row"><button className="btn" onClick={() => void addStarters()}>Add starter types</button><button className="btn primary" onClick={() => { setError(null); setEditing({ ...blank }); }}>New leave type</button></div>}
+        right={canManage && <div className="row"><Button className="btn" onClick={() => addStarters()}>Add starter types</Button><button className="btn primary" onClick={() => { setError(null); setEditing({ ...blank }); }}>New leave type</button></div>}
         bodyless
       >
         {types && types.length === 0 ? (
-          <EmptyState icon="☀" title="No leave types yet" action={canManage && <button className="btn primary" onClick={() => void addStarters()}>Add annual, sick, unpaid and parental leave</button>} />
+          <EmptyState icon="☀" title="No leave types yet" action={canManage && <Button className="btn primary" onClick={() => addStarters()}>Add annual, sick, unpaid and parental leave</Button>} />
         ) : (
           <Table headers={["Leave type", "Paid", "Allowance", "Approval", "Rules", "Status", ""]}>
+            {!types && <SkeletonRows rows={6} cols={7} person={false} />}
             {types?.map((type) => (
               <tr key={type.id}>
                 <td><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: type.color, marginRight: 8 }} /><strong>{type.name}</strong> <span className="tiny">{type.code}</span></td>
@@ -91,7 +92,7 @@ export function LeaveTypesTab() {
         )}
       </Panel>
       {editing && (
-        <Modal title={editing.id ? `Edit ${editing.name}` : "New leave type"} onClose={() => setEditing(null)} footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save</button></>}>
+        <Modal title={editing.id ? `Edit ${editing.name}` : "New leave type"} onClose={() => setEditing(null)} footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             <Field label="Name" required error={error?.errors.name?.[0]}><input className="input" value={editing.name} onChange={(event) => set("name", event.target.value)} /></Field>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Banner, Field, PageHead, Panel } from "@/components/ui";
+import { Banner, Field, PageHead, Panel, SkeletonPage, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { EMPLOYMENT_TYPES, WORK_ARRANGEMENTS, type CountryField } from "@/lib/employees";
 
@@ -45,7 +45,7 @@ function AddEmployeePage() {
   const country = useMemo(() => options?.countries.find((item) => item.code === form.work_country), [options, form.work_country]);
   const teams = options?.teams.filter((team) => !form.department_id || !team.department_id || team.department_id === form.department_id) ?? [];
 
-  if (!options) return <div className="loadingpage">Loading…</div>;
+  if (!options) return <SkeletonPage variant="form" fields={10} actions={0} />;
 
   const set = (key: keyof typeof blank) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [key]: event.target.value });
   const err = (key: string) => error?.errors[key]?.[0];
@@ -85,7 +85,7 @@ function AddEmployeePage() {
         actions={
           <>
             <Link className="btn" href="/employees">Cancel</Link>
-            <button className="btn primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save employee"}</button>
+            <Button className="btn primary" type="submit" disabled={saving} busy={saving} busyText="Saving…">Save employee</Button>
           </>
         }
       />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Panel, Stat, formatDate, humanize, money } from "@/components/ui";
+import { Badge, Panel, Stat, formatDate, humanize, money, SkeletonPage } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Period = { start: string; end: string; pay_date: string; input_cutoff: string };
@@ -26,7 +26,7 @@ export function PayrollDashboard({ heading }: { heading?: boolean }) {
     api<Data>("/dashboard/payroll").then(setData);
   }, []);
 
-  if (!data) return null;
+  if (!data) return <SkeletonPage variant="dashboard" stats={4} head={false} label="Loading payroll" />;
   const { totals } = data;
 
   return (

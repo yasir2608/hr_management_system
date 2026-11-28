@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { APP_URL } from "@/lib/portal";
 import { ThemeToggle } from "./ThemeToggle";
-import { initials } from "./ui";
+import { initials, PageSpinner, Button } from "./ui";
 
 export const platformNav = [
   { href: "/overview", label: "Overview", icon: "◉" },
@@ -28,7 +28,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
     if (status === "guest") router.replace("/login");
   }, [status, router]);
 
-  if (status !== "authenticated" || !user) return <div className="staff"><div className="loadingpage">Loading…</div></div>;
+  if (status !== "authenticated" || !user) return <div className="staff"><PageSpinner label="Loading the staff console" /></div>;
 
   if (!user.platform_role) {
     return (
@@ -73,7 +73,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
             <span className="env">{user.platform_role === "ops" ? "Operations" : "Support"}</span>
             <ThemeToggle />
             <span className="avatar">{initials(user.name)}</span>
-            <button className="btn" onClick={() => void signOut()}>Sign out</button>
+            <Button className="btn" onClick={() => signOut()}>Sign out</Button>
           </div>
         </header>
         <div className="content">{children}</div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Panel } from "@/components/ui";
+import { Badge, Banner, Panel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Activation = {
@@ -49,7 +49,7 @@ export function ActivationPanel({ employeeId, refreshKey, onActivated }: { emplo
         {activation.can_activate ? (
           <div className="stack">
             <span className="muted">All required onboarding tasks are done.</span>
-            <div><button className="btn primary" onClick={() => void activate()}>Mark as active</button></div>
+            <div><Button className="btn primary" onClick={() => activate()}>Mark as active</Button></div>
           </div>
         ) : (
           <>

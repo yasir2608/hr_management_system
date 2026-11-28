@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { approvalStatus } from "@/components/approvals/ApprovalDetail";
-import { EmptyState, Panel, Stat, Table } from "@/components/ui";
+import { EmptyState, Panel, Stat, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Balance } from "./BalancesTab";
 import { dateRange, type LeaveRequestRow } from "./MyLeaveTab";
@@ -27,6 +27,7 @@ export function EmployeeLeavePanel({ employeeId }: { employeeId: string }) {
       <Panel title="Leave history" bodyless>
         {history && history.length === 0 ? <EmptyState icon="☀" title="No leave recorded" /> : (
           <Table headers={["Leave type", "Dates", "Days", "Status"]}>
+            {!history && <SkeletonRows rows={6} cols={4} person={false} />}
             {history?.map((row) => (
               <tr key={row.id}>
                 <td>{row.leave_type?.name}</td>

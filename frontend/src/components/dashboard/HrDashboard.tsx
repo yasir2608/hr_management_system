@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Panel, Stat, formatDate, formatDateTime, initials } from "@/components/ui";
+import { Badge, Panel, Stat, formatDate, formatDateTime, initials, SkeletonPage } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Data = {
@@ -29,7 +29,7 @@ export function HrDashboard() {
     api<Data>("/dashboard/hr").then(setData);
   }, []);
 
-  if (!data) return <div className="empty">Loading your dashboard…</div>;
+  if (!data) return <SkeletonPage variant="dashboard" stats={4} head={false} label="Loading your dashboard" />;
   const { totals, attendance } = data;
   const pendingKinds = Object.entries(totals.pending_by_type).map(([type, count]) => `${count} ${TYPE_NAMES[type] ?? type.replace(/_/g, " ")}`).join(" · ");
 

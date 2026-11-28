@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Banner, EmptyState, Field, PageHead, Panel, Stat, Table, formatDate, formatDateTime } from "@/components/ui";
+import { Banner, EmptyState, Field, formatDate, formatDateTime, PageHead, Panel, SkeletonPage, Stat, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -77,7 +77,7 @@ function HrReportsPage() {
   const set = (patch: Partial<typeof filters>) => setFilters({ ...filters, ...patch });
   const fieldError = (key: string) => error?.errors[key]?.[0];
 
-  if (!options) return <div className="loadingpage">Loading…</div>;
+  if (!options) return <SkeletonPage variant="form" fields={4} actions={0} />;
 
   const cell = (column: Column, value: Row[string] | undefined) => {
     if (value === null || value === undefined || value === "") return "—";
@@ -143,7 +143,7 @@ function HrReportsPage() {
         <>
           <div className="tiny" style={{ margin: "0 0 12px" }}>
             <strong>{report.name}</strong> · generated {formatDateTime(report.generated_at)}{appliedFilters.length > 0 && <> · {appliedFilters.join(" · ")}</>}
-            {" "}<button className="btn soft" style={{ marginLeft: 8 }} onClick={() => void exportCsv()}>Export CSV</button>
+            {" "}<Button className="btn soft" style={{ marginLeft: 8 }} onClick={() => exportCsv()}>Export CSV</Button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 14, marginBottom: 16 }}>
             {report.stats.map((stat) => <Stat key={stat.label} label={stat.label} value={stat.value} note={stat.note} />)}

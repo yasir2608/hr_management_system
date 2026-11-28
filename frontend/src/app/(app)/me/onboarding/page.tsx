@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, formatDate, PageHead, Panel } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, PageHead, Panel, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type FieldDef = { label: string; required: boolean; options?: string[]; hint?: string };
@@ -45,7 +45,7 @@ function TaskCard({ task, onDone }: { task: Task; onDone: (message: string) => v
       {!open ? (
         <span className="muted">{task.status === "submitted" ? "Thanks. HR is checking what you sent." : task.status === "done" ? "All done." : "HR has put this task on hold."}</span>
       ) : Object.keys(task.fields).length === 0 ? (
-        <button className="btn primary" disabled={saving} onClick={() => void submit()}>Mark as done</button>
+        <Button className="btn primary" disabled={saving} onClick={() => submit()}>Mark as done</Button>
       ) : (
         <div className="stack">
           {["bank", "tax"].includes(task.employee_field_group ?? "") && <div className="callout blue">These details are only visible to payroll staff and are stored encrypted.</div>}
@@ -63,7 +63,7 @@ function TaskCard({ task, onDone }: { task: Task; onDone: (message: string) => v
               </Field>
             ))}
           </div>
-          <div><button className="btn primary" disabled={saving} onClick={() => void submit()}>Send to HR</button></div>
+          <div><Button className="btn primary" disabled={saving} onClick={() => submit()}>Send to HR</Button></div>
         </div>
       )}
     </Panel>
@@ -91,6 +91,7 @@ function MyOnboardingPage() {
       ) : (
         <div className="stack">
           {tasks && <div className="progress"><span style={{ width: `${(done / Math.max(tasks.length, 1)) * 100}%` }} /></div>}
+          {!tasks && <LoadingPanel body="text" lines={3} />}
           {tasks?.map((task) => <TaskCard key={task.id} task={task} onDone={(message) => { setNotice(message); load(); }} />)}
         </div>
       )}

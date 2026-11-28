@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { EmptyState, PageHead, Panel, Stat, Table, formatDate, money } from "@/components/ui";
+import { EmptyState, PageHead, Panel, Stat, Table, formatDate, money, SkeletonPage } from "@/components/ui";
 import { PERIOD_LABELS, priceLabel } from "@/components/platform/Billing";
 import { InvoiceStatus } from "@/components/platform/BillingInvoices";
 import { api } from "@/lib/api";
@@ -37,7 +37,7 @@ function BillingPage() {
     void api<Billing>("/company/billing").then(setBilling);
   }, []);
 
-  if (!billing) return null;
+  if (!billing) return <SkeletonPage variant="list" stats={4} cols={5} actions={0} />;
   const outstanding = Object.entries(billing.totals.outstanding).map(([currency, amount]) => money(amount, currency)).join(" · ") || "Nothing due";
 
   return (

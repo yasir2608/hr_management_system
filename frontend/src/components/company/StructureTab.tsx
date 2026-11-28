@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, Modal, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { COUNTRIES, countryName } from "@/lib/countries";
 
@@ -85,8 +85,8 @@ export function StructureTab() {
   const actions = (kind: Kind, record: { id: string; is_active: boolean } & Record<string, unknown>) => (
     <div className="row" style={{ justifyContent: "flex-end" }}>
       <button className="btn" onClick={() => open(kind, record)}>Edit</button>
-      <button className="btn" onClick={() => void toggleArchive(kind, record)}>{record.is_active ? "Archive" : "Restore"}</button>
-      <button className="btn danger" onClick={() => void remove(kind, record.id)}>Delete</button>
+      <Button className="btn" onClick={() => toggleArchive(kind, record)}>{record.is_active ? "Archive" : "Restore"}</Button>
+      <Button className="btn danger" onClick={() => remove(kind, record.id)}>Delete</Button>
     </div>
   );
 
@@ -146,7 +146,7 @@ export function StructureTab() {
         <Modal
           title={`${editing.record.id ? "Edit" : "Add"} ${singular[editing.kind]}`}
           onClose={() => setEditing(null)}
-          footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save</button></>}
+          footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save</Button></>}
         >
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Table, formatDateTime } from "@/components/ui";
+import { Badge, Banner, Field, Modal, Panel, Table, formatDateTime, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Issue = { key: string; source: string; severity: "blocking" | "warning"; message: string; reviewed: { by: string; at: string; note: string } | null };
@@ -58,14 +58,14 @@ export function RunIssuesPanel({ runId, version, canReview, onChange }: { runId:
             <td className="tiny">{SOURCE[issue.source] ?? issue.source}</td>
             <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
               {canReview && issue.severity === "warning" && !issue.reviewed && <button className="btn" onClick={() => setReviewing({ line, issue })}>Mark reviewed</button>}
-              {canReview && issue.reviewed && <button className="btn" onClick={() => void send("unreview", line, issue)}>Undo</button>}
+              {canReview && issue.reviewed && <Button className="btn" onClick={() => send("unreview", line, issue)}>Undo</Button>}
               {issue.severity === "blocking" && line.included && <span className="tiny">Fix, then calculate again</span>}
             </td>
           </tr>
         )))}
       </Table>
       {reviewing && (
-        <Modal title="Mark warning reviewed" onClose={() => setReviewing(null)} footer={<><button className="btn" onClick={() => setReviewing(null)}>Cancel</button><button className="btn primary" onClick={() => void send("review", reviewing.line, reviewing.issue)}>Mark reviewed</button></>}>
+        <Modal title="Mark warning reviewed" onClose={() => setReviewing(null)} footer={<><button className="btn" onClick={() => setReviewing(null)}>Cancel</button><Button className="btn primary" onClick={() => send("review", reviewing.line, reviewing.issue)}>Mark reviewed</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="callout">{reviewing.line.employee_name}: {reviewing.issue.message}</div>
           <Field label="Why this is fine" required error={error?.errors.note?.[0]} hint="Kept with the run and in the activity log.">

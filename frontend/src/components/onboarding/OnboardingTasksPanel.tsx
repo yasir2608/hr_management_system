@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, formatDate, humanize, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, humanize, LoadingPanel, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ReviewSubmissionModal } from "./ReviewSubmissionModal";
 
@@ -63,13 +63,13 @@ export function OnboardingTasksPanel({ employeeId, children }: { employeeId: str
     }
   }
 
-  if (tasks === null) return <div className="empty">Loading…</div>;
+  if (tasks === null) return <LoadingPanel body="table" rows={5} cols={4} />;
 
   if (tasks.length === 0) {
     return (
       <Panel title="Onboarding">
         {error && <Banner tone="error">{error}</Banner>}
-        <EmptyState icon="✓" title="Onboarding has not started" action={<button className="btn primary" onClick={() => void start()}>Start with the default checklist</button>}>
+        <EmptyState icon="✓" title="Onboarding has not started" action={<Button className="btn primary" onClick={() => start()}>Start with the default checklist</Button>}>
           Copies the company checklist to this person, with due dates from their start date.
         </EmptyState>
       </Panel>
@@ -98,9 +98,9 @@ export function OnboardingTasksPanel({ employeeId, children }: { employeeId: str
               <td>
                 <div className="row" style={{ justifyContent: "flex-end" }}>
                   {task.status === "submitted" && <button className="btn primary" onClick={() => setReviewing(task)}>Review</button>}
-                  {task.status !== "done" && task.status !== "submitted" && <button className="btn" onClick={() => void update(task, "done")}>Mark done</button>}
-                  {task.status === "todo" && <button className="btn" onClick={() => void update(task, "blocked")}>Blocked</button>}
-                  {(task.status === "done" || task.status === "blocked") && <button className="btn" onClick={() => void update(task, "todo")}>Reopen</button>}
+                  {task.status !== "done" && task.status !== "submitted" && <Button className="btn" onClick={() => update(task, "done")}>Mark done</Button>}
+                  {task.status === "todo" && <Button className="btn" onClick={() => update(task, "blocked")}>Blocked</Button>}
+                  {(task.status === "done" || task.status === "blocked") && <Button className="btn" onClick={() => update(task, "todo")}>Reopen</Button>}
                 </div>
               </td>
             </tr>

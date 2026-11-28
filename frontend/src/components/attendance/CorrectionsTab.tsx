@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalDetail, approvalStatus } from "@/components/approvals/ApprovalDetail";
-import { EmptyState, formatDate, Modal, Panel, Person, Table } from "@/components/ui";
+import { EmptyState, formatDate, Modal, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Row = {
@@ -51,6 +51,7 @@ export function CorrectionsTab() {
       >
         {rows && rows.length === 0 ? <EmptyState icon="✓" title="Nothing to review" /> : (
           <Table headers={["Employee", "Date", "Recorded", "Requested", "Reason", "Status", ""]}>
+            {!rows && <SkeletonRows rows={6} cols={7} />}
             {rows?.map((row) => (
               <tr key={row.id}>
                 <td><Person name={row.employee.full_name} /></td>

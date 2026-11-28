@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, PageHead, Panel, Table, formatDateTime } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, PageHead, Panel, Table, formatDateTime, SkeletonPage } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Check = { ok: boolean; detail: string; ms?: number; writable?: boolean };
@@ -24,7 +24,7 @@ export default function PlatformHealthPage() {
 
   useEffect(load, [load]);
 
-  if (!health) return <div className="empty">Checking…</div>;
+  if (!health) return <SkeletonPage variant="list" stats={4} cols={3} label="Checking system health" />;
   const problems = Object.values(health.checks).filter((check) => !check.ok).length + (health.migrations.pending.length > 0 ? 1 : 0);
 
   return (

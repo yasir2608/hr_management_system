@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, EmptyState, PageHead, Panel, Person, Sensitive, Table, money } from "@/components/ui";
+import { Badge, EmptyState, PageHead, Panel, Person, Sensitive, Table, money, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Row = {
@@ -55,6 +55,7 @@ function PayrollEmployeesPage() {
       >
         {listing && listing.data.length === 0 ? <EmptyState title="No employees match" /> : (
           <Table headers={["Employee", "Group", "Pay", "Payroll details"]}>
+            {!listing && <SkeletonRows rows={6} cols={4} />}
             {listing?.data.map((row) => (
               <tr key={row.id}>
                 <td><Link href={`/payroll/employees/${row.id}`} style={{ textDecoration: "none" }}><Person name={row.name} detail={[row.employee_number, row.current_job_title].filter(Boolean).join(" · ")} /></Link></td>

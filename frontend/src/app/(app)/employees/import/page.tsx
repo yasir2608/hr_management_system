@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
 import { ImportReview, Stepper, type ImportState } from "@/components/employees/ImportReview";
-import { Badge, Banner, Field, PageHead, Panel, Table } from "@/components/ui";
+import { Badge, Banner, Field, PageHead, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 
 type Column = { label: string; required: boolean; sensitive: boolean; help: string; example: string };
@@ -63,13 +63,13 @@ function ImportPage() {
                   Start from the template so the columns match. Columns marked * are required; columns marked [sensitive] hold pay, tax or bank details.
                 </div>
                 <div>
-                  <button className="btn soft" onClick={() => void download("/employee-imports/template")}>Download template</button>
+                  <Button className="btn soft" onClick={() => download("/employee-imports/template")}>Download template</Button>
                 </div>
                 {!canSensitive && <div className="callout amber">Your role cannot import pay, tax or bank details. Those columns will be ignored; a payroll administrator can add them later.</div>}
                 <Field label="File" error={error?.errors.file?.[0]}>
                   <input className="input" type="file" accept=".csv,.xlsx,.txt" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
                 </Field>
-                <div><button className="btn primary" disabled={!file || uploading} onClick={() => void upload()}>{uploading ? "Reading file…" : "Upload and check"}</button></div>
+                <div><Button className="btn primary" disabled={!file || uploading} onClick={() => upload()}>{uploading ? "Reading file…" : "Upload and check"}</Button></div>
               </div>
             </Panel>
             <Panel title="Columns" bodyless>

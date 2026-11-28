@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banner, Field, Panel } from "@/components/ui";
+import { Banner, Field, LoadingPanel, Panel, Form, SubmitButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Settings = { timezone: string; currency_code: string; work_days: number[]; week_start_day: number; date_format: string | null; locale: string };
@@ -23,7 +23,7 @@ export function RegionalTab() {
     });
   }, []);
 
-  if (!data) return <div className="empty">Loading…</div>;
+  if (!data) return <LoadingPanel body="form" fields={6} />;
 
   const fieldError = (key: string) => error?.errors[key]?.[0];
   const toggleDay = (day: number) =>
@@ -42,11 +42,11 @@ export function RegionalTab() {
   }
 
   return (
-    <form onSubmit={save}>
+    <Form onSubmit={save}>
       {!data.configured && <Banner tone="info">Confirm these settings yourself. M.Y HRMS does not guess them from your country.</Banner>}
       {saved && <Banner tone="success">Regional settings saved.</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
-      <Panel title="Regional settings" subtitle="Used for attendance times, leave calculations and pay amounts." right={<button className="btn primary" type="submit">Save settings</button>}>
+      <Panel title="Regional settings" subtitle="Used for attendance times, leave calculations and pay amounts." right={<SubmitButton className="btn primary" busyText="Saving…">Save settings</SubmitButton>}>
         <div className="formgrid">
           <Field label="Time zone" required error={fieldError("timezone")}>
             <select value={form.timezone} onChange={(event) => setForm({ ...form, timezone: event.target.value })}>
@@ -84,6 +84,6 @@ export function RegionalTab() {
           </Field>
         </div>
       </Panel>
-    </form>
+    </Form>
   );
 }

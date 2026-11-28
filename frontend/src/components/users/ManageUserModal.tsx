@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Banner, Field, Modal } from "@/components/ui";
+import { Badge, Banner, Field, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { roleLabel, type UserRow } from "@/lib/users";
 import { ScopePicker } from "./InviteModal";
@@ -37,7 +37,7 @@ export function ManageUserModal({ user, roles, onClose, onChanged }: { user: Use
         {user.roles.map((role) => (
           <div key={role.assignment_id} className="row">
             <span>{roleLabel(role)}</span>
-            <button className="btn danger" onClick={() => void run(`/users/${user.id}/roles/${role.assignment_id}`, "DELETE")}>Remove</button>
+            <Button className="btn danger" onClick={() => run(`/users/${user.id}/roles/${role.assignment_id}`, "DELETE")}>Remove</Button>
           </div>
         ))}
 
@@ -56,14 +56,14 @@ export function ManageUserModal({ user, roles, onClose, onChanged }: { user: Use
             </label>
           )}
         </div>
-        <div><button className="btn soft" onClick={() => void run(`/users/${user.id}/roles`, "POST", adding)}>Add role</button></div>
+        <div><Button className="btn soft" onClick={() => run(`/users/${user.id}/roles`, "POST", adding)}>Add role</Button></div>
 
         <div className="sectiontitle">Access</div>
         <div className="row" style={{ justifyContent: "flex-start" }}>
           {user.status === "active" ? (
-            <button className="btn" onClick={() => void run(`/users/${user.id}/suspend`, "POST")}>Suspend access</button>
+            <Button className="btn" onClick={() => run(`/users/${user.id}/suspend`, "POST")}>Suspend access</Button>
           ) : (
-            <button className="btn" onClick={() => void run(`/users/${user.id}/reactivate`, "POST")}>Restore access</button>
+            <Button className="btn" onClick={() => run(`/users/${user.id}/reactivate`, "POST")}>Restore access</Button>
           )}
           <button className="btn danger" onClick={() => window.confirm(`Remove ${user.name}'s access? Their history is kept.`) && void run(`/users/${user.id}/remove`, "POST")}>
             Remove access

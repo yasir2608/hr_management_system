@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, formatDateTime, Panel, Table } from "@/components/ui";
+import { Badge, formatDateTime, Panel, Table, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Grant = { id: string; staff: string; reason: string; ticket_reference: string | null; expires_at: string; revoked_at: string | null; created_at: string; active: boolean };
@@ -37,7 +37,7 @@ export function SupportAccessPanel({ canManage }: { canManage: boolean }) {
               <td>{formatDateTime(grant.created_at)}</td>
               <td>{formatDateTime(grant.expires_at)}</td>
               <td>{grant.active ? <Badge tone="amber" label="Active" /> : <Badge tone="gray" label={grant.revoked_at ? "Ended" : "Expired"} />}</td>
-              <td style={{ textAlign: "right" }}>{canManage && grant.active && <button className="btn danger" onClick={() => void revoke(grant.id)}>End access</button>}</td>
+              <td style={{ textAlign: "right" }}>{canManage && grant.active && <Button className="btn danger" onClick={() => revoke(grant.id)}>End access</Button>}</td>
             </tr>
           ))}
         </Table>

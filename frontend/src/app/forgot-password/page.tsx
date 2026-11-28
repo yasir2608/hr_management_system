@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Banner, Field } from "@/components/ui";
+import { Banner, Field, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
@@ -44,9 +44,9 @@ export default function ForgotPasswordPage() {
             <Field label="Email address" error={error?.errors.email?.[0]}>
               <input className="input" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} autoFocus />
             </Field>
-            <button className="btn primary block" type="submit" disabled={submitting || !email}>
-              {submitting ? "Sending…" : "Send reset link"}
-            </button>
+            <Button className="btn primary block" type="submit" disabled={submitting || !email} busy={submitting} busyText="Sending…">
+              Send reset link
+            </Button>
             <Link className="link" href="/login" style={{ textAlign: "center" }}>Back to sign in</Link>
           </div>
         )}

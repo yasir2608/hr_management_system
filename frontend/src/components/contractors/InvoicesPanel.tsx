@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, Modal, Panel, Table, formatDate, humanize, money } from "@/components/ui";
+import { Badge, Banner, Field, formatDate, humanize, LoadingText, Modal, money, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 import type { Contract } from "./ContractsPanel";
 
@@ -61,7 +61,7 @@ function InvoiceModal({ contractorId, invoice, contracts, onClose, onSaved }: { 
   }
 
   return (
-    <Modal title={invoice ? `Edit invoice ${invoice.reference}` : "Enter invoice"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save invoice</button></>}>
+    <Modal title={invoice ? `Edit invoice ${invoice.reference}` : "Enter invoice"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save invoice</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="Invoice reference" required error={fieldError("reference")} hint="The contractor’s own invoice number"><input className="input" value={draft.reference} onChange={(event) => set({ reference: event.target.value })} /></Field>
@@ -109,7 +109,7 @@ function PaymentModal({ contractorId, invoice, onClose, onSaved }: { contractorI
   }
 
   return (
-    <Modal title={`Record payment for ${invoice.reference}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Record payment</button></>}>
+    <Modal title={`Record payment for ${invoice.reference}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Record payment</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="callout">Record a payment you have already made outside the system, e.g. by bank transfer, of {money(invoice.amount, invoice.currency)}. Contractor payments never go through payroll.</div>
       <div className="formgrid">
@@ -172,7 +172,7 @@ export function InvoicesPanel({ contractorId, canManage, canApprove }: { contrac
   return (
     <Panel title="Invoices" subtitle="Contractor invoices are paid outside payroll." right={canManage && <button className="btn soft" onClick={() => setEditing("new")}>Enter invoice</button>}>
       {error && <Banner tone="error">{error}</Banner>}
-      {!invoices ? <span className="muted">Loading…</span> : invoices.length === 0 ? <span className="muted">No invoices yet.</span> : (
+      {!invoices ? <LoadingText lines={3} /> : invoices.length === 0 ? <span className="muted">No invoices yet.</span> : (
         <Table headers={["Reference", "Dates", "Amount", "Status", ""]}>
           {invoices.map((invoice) => (
             <tr key={invoice.id}>
@@ -181,10 +181,10 @@ export function InvoicesPanel({ contractorId, canManage, canApprove }: { contrac
               <td>{money(invoice.amount, invoice.currency)}</td>
               <td><Badge status={invoice.display_status} label={humanize(invoice.display_status)} />{invoice.is_overdue && <div className="tiny">{humanize(invoice.status)}</div>}{invoice.review && <div className="tiny">{humanize(invoice.status)} by {invoice.review.by ?? "someone"}{invoice.review.reason && `: ${invoice.review.reason}`}</div>}{invoice.payment && <div className="tiny">Paid {formatDate(invoice.payment.paid_on)} · {humanize(invoice.payment.method)} · {invoice.payment.reference}</div>}</td>
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                {invoice.has_attachment && <button className="btn" onClick={() => void download(`/contractors/${contractorId}/invoices/${invoice.id}/attachment`)}>Attachment</button>}{" "}
-                {canManage && invoice.moves.map((status) => <button key={status} className="btn" onClick={() => void move(invoice, status)}>{MOVE_LABELS[status] ?? humanize(status)}</button>)}{" "}
+                {invoice.has_attachment && <Button className="btn" onClick={() => download(`/contractors/${contractorId}/invoices/${invoice.id}/attachment`)}>Attachment</Button>}{" "}
+                {canManage && invoice.moves.map((status) => <Button key={status} className="btn" onClick={() => move(invoice, status)}>{MOVE_LABELS[status] ?? humanize(status)}</Button>)}{" "}
                 {canManage && invoice.can_edit && <button className="btn" onClick={() => setEditing(invoice)}>Edit</button>}{" "}
-                {canApprove && invoice.status === "pending_review" && <><button className="btn primary" onClick={() => void review(invoice, "approve")}>Approve</button> <button className="btn danger" onClick={() => setRejecting(invoice)}>Reject</button></>}
+                {canApprove && invoice.status === "pending_review" && <><Button className="btn primary" onClick={() => review(invoice, "approve")}>Approve</Button> <button className="btn danger" onClick={() => setRejecting(invoice)}>Reject</button></>}
                 {canManage && invoice.status === "approved" && <button className="btn primary" onClick={() => setPaying(invoice)}>Record payment</button>}
               </td>
             </tr>
@@ -192,7 +192,7 @@ export function InvoicesPanel({ contractorId, canManage, canApprove }: { contrac
         </Table>
       )}
       {rejecting && (
-        <Modal title={`Reject invoice ${rejecting.reference}`} onClose={() => setRejecting(null)} footer={<><button className="btn" onClick={() => setRejecting(null)}>Cancel</button><button className="btn danger" disabled={!reason.trim()} onClick={() => void review(rejecting, "reject", reason)}>Reject invoice</button></>}>
+        <Modal title={`Reject invoice ${rejecting.reference}`} onClose={() => setRejecting(null)} footer={<><button className="btn" onClick={() => setRejecting(null)}>Cancel</button><Button className="btn danger" disabled={!reason.trim()} onClick={() => review(rejecting, "reject", reason)}>Reject invoice</Button></>}>
           <Field label="Reason" required hint="Recorded on the invoice and in the activity log, so the contractor knows what to fix.">
             <textarea className="input" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
           </Field>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Banner, Modal } from "@/components/ui";
+import { Banner, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { ContractorField } from "./ContractorForm";
 
@@ -28,7 +28,7 @@ export function FieldsModal({ fields, onClose, onSaved }: { fields: ContractorFi
   const set = (index: number, patch: Partial<Draft>) => setDrafts(drafts.map((draft, position) => (position === index ? { ...draft, ...patch } : draft)));
 
   return (
-    <Modal title="Contractor fields" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save fields</button></>}>
+    <Modal title="Contractor fields" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save fields</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <p className="tiny" style={{ marginTop: 0 }}>Add fields your company wants on every contractor, e.g. supplier number or insurance expiry.</p>
       <div className="stack">

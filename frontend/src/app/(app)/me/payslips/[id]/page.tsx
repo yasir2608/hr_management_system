@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
 import { KIND_LABEL, PayslipBadges, PayslipDocument, type PayslipDetail } from "@/components/payroll/Payslip";
-import { Banner, PageHead, Panel, Table, formatDateTime } from "@/components/ui";
+import { Banner, formatDateTime, PageHead, Panel, SkeletonPage, Table } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 function MyPayslipPage() {
@@ -20,7 +20,7 @@ function MyPayslipPage() {
   }, [id]);
 
   if (error) return <><Banner tone="error">{error}</Banner><Link className="btn" href="/me/payslips">Back to my payslips</Link></>;
-  if (!payslip) return <div className="empty">Loading…</div>;
+  if (!payslip) return <SkeletonPage variant="detail" actions={1} cols={3} />;
 
   return (
     <>

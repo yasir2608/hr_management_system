@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Banner, EmptyState, Field, formatDate, Modal, Panel, Person, Table } from "@/components/ui";
+import { Banner, EmptyState, Field, formatDate, Modal, Panel, Person, Table, SkeletonRows, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { LeaveType } from "./LeaveTypesTab";
@@ -75,6 +75,7 @@ export function BalancesTab() {
           <EmptyState icon="☀" title="No balances to show">Add a leave type that tracks an allowance and a policy for it.</EmptyState>
         ) : (
           <Table headers={["Employee", "Entitlement", "Carried over", "Adjustments", "Taken", "Waiting", "Available", ""]}>
+            {!rows && <SkeletonRows rows={6} cols={8} />}
             {rows?.map((row) => (
               <tr key={row.employee.id}>
                 <td><Person name={row.employee.full_name} detail={row.policy ?? "No policy applies"} /></td>
@@ -91,7 +92,7 @@ export function BalancesTab() {
         )}
       </Panel>
       {adjusting && (
-        <Modal title={`Adjust balance · ${adjusting.employee.full_name}`} onClose={() => setAdjusting(null)} footer={<><button className="btn" onClick={() => setAdjusting(null)}>Cancel</button><button className="btn primary" onClick={() => void adjust()}>Save adjustment</button></>}>
+        <Modal title={`Adjust balance · ${adjusting.employee.full_name}`} onClose={() => setAdjusting(null)} footer={<><button className="btn" onClick={() => setAdjusting(null)}>Cancel</button><Button className="btn primary" onClick={() => adjust()}>Save adjustment</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             <Field label="Days" required error={error?.errors.days?.[0]} hint="Use a minus sign to remove days, e.g. -1.5"><input className="input" type="number" step="0.5" value={adjusting.days} onChange={(event) => setAdjusting({ ...adjusting, days: event.target.value })} /></Field>

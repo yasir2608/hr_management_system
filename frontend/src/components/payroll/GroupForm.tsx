@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Banner, Field, Modal } from "@/components/ui";
+import { Banner, Field, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 export type PayrollGroup = {
@@ -66,7 +66,7 @@ export function GroupForm({ group, countries, defaultCountry, onClose, onSaved }
   }
 
   return (
-    <Modal title={group ? `Edit ${group.name}` : "New payroll group"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save group</button></>}>
+    <Modal title={group ? `Edit ${group.name}` : "New payroll group"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save group</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="Name" required error={fieldError("name")}><input className="input" value={form.name} onChange={(event) => set({ name: event.target.value })} placeholder="e.g. UK monthly salaried" /></Field>

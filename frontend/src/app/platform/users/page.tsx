@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, PageHead, Panel, Person, Table, formatDateTime } from "@/components/ui";
+import { Badge, EmptyState, PageHead, Panel, Person, Table, formatDateTime, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type UserRow = { id: string; name: string; email: string; status: string; mfa_enabled: boolean; last_login_at: string | null; company_count: number };
@@ -35,6 +35,7 @@ export default function PlatformUsersPage() {
       >
         {users && users.length === 0 ? <EmptyState title="No users found" /> : (
           <Table headers={["Person", "Companies", "Two-step sign-in", "Last sign-in", "Sign-in"]}>
+            {!users && <SkeletonRows rows={6} cols={5} />}
             {users?.map((user) => (
               <tr key={user.id}>
                 <td><Link href={`/users/${user.id}`} style={{ textDecoration: "none" }}><Person name={user.name} detail={user.email} /></Link></td>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Banner, EmptyState, Field, PageHead, Panel, Stat, Table, formatDate, money } from "@/components/ui";
+import { Banner, EmptyState, Field, formatDate, money, PageHead, Panel, SkeletonPage, Stat, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 
 type Options = {
@@ -92,7 +92,7 @@ function PayrollReportsPage() {
     }
   }
 
-  if (!options) return <div className="loadingpage">Loading…</div>;
+  if (!options) return <SkeletonPage variant="form" fields={4} actions={0} />;
   if (options.countries.length === 0) {
     return <><PageHead eyebrow="Payroll" title="Payroll reports" /><Panel><EmptyState title="No payroll countries yet">Choose the countries you employ people in under <Link className="link" href="/settings/company">Company setup</Link>.</EmptyState></Panel></>;
   }
@@ -142,8 +142,8 @@ function PayrollReportsPage() {
           <Field label="Pay dates to" required error={fieldError("to")}><input className="input" type="date" value={filters.to} onChange={(event) => set({ to: event.target.value })} /></Field>
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-          <button className="btn primary" disabled={loading} onClick={() => void preview()}>{loading ? "Building…" : `Preview ${chosen?.name.toLowerCase() ?? "report"}`}</button>
-          {(report || filing) && <button className="btn" onClick={() => void downloadCsv()}>Download CSV</button>}
+          <Button className="btn primary" disabled={loading} onClick={() => preview()}>{loading ? "Building…" : `Preview ${chosen?.name.toLowerCase() ?? "report"}`}</Button>
+          {(report || filing) && <Button className="btn" onClick={() => downloadCsv()}>Download CSV</Button>}
           <button className="btn soft" onClick={() => set(currentTaxYear(filters.country))}>Use current tax year</button>
         </div>
       </Panel>

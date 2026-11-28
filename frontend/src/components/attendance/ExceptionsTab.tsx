@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, EmptyState, formatDate, Panel, Person, Table } from "@/components/ui";
+import { Badge, EmptyState, formatDate, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 import { hours, timeOf, type Shift } from "./attendance";
 
@@ -26,6 +26,7 @@ export function ExceptionsTab() {
     <Panel title="Exceptions" subtitle="The last 30 days. Employees can ask for a correction; managers and HR review it." bodyless>
       {rows && rows.length === 0 ? <EmptyState icon="✓" title="Nothing unusual" /> : (
         <Table headers={["Employee", "Date", "In", "Out", "Time", "Exception"]}>
+          {!rows && <SkeletonRows rows={6} cols={6} />}
           {rows?.map((row, index) => (
             <tr key={`${row.record.id}-${index}`}>
               <td><Person name={row.employee.full_name} /></td>

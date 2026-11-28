@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, formatDate, humanize, Modal, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, humanize, LoadingPanel, Modal, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 
 type DocumentRow = {
@@ -65,7 +65,7 @@ export function DocumentsPanel({ employeeId }: { employeeId: string }) {
     await load();
   }
 
-  if (!listing) return <div className="empty">Loading…</div>;
+  if (!listing) return <LoadingPanel body="table" rows={4} cols={5} />;
 
   return (
     <>
@@ -89,8 +89,8 @@ export function DocumentsPanel({ employeeId }: { employeeId: string }) {
                 <td>{formatDate(document.created_at)}<div className="tiny">{document.uploaded_by}</div></td>
                 <td>
                   <div className="row" style={{ justifyContent: "flex-end" }}>
-                    <button className="btn" onClick={() => void download(`/employees/${employeeId}/documents/${document.id}/download`)}>Download</button>
-                    {document.can_delete && <button className="btn danger" onClick={() => void remove(document.id)}>Remove</button>}
+                    <Button className="btn" onClick={() => download(`/employees/${employeeId}/documents/${document.id}/download`)}>Download</Button>
+                    {document.can_delete && <Button className="btn danger" onClick={() => remove(document.id)}>Remove</Button>}
                   </div>
                 </td>
               </tr>
@@ -99,7 +99,7 @@ export function DocumentsPanel({ employeeId }: { employeeId: string }) {
         )}
       </Panel>
       {uploading && (
-        <Modal title="Upload document" onClose={() => setUploading(false)} footer={<><button className="btn" onClick={() => setUploading(false)}>Cancel</button><button className="btn primary" disabled={!file} onClick={() => void upload()}>Upload</button></>}>
+        <Modal title="Upload document" onClose={() => setUploading(false)} footer={<><button className="btn" onClick={() => setUploading(false)}>Cancel</button><Button className="btn primary" disabled={!file} onClick={() => upload()}>Upload</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             <Field label="File" required full error={error?.errors.file?.[0]} hint="PDF, image, Word, Excel, CSV or text. Up to 10 MB.">

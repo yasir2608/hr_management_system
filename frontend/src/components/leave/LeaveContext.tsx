@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, formatDate, Panel } from "@/components/ui";
+import { Badge, formatDate, Panel, Busy, SkeletonPanel } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Balance } from "./BalancesTab";
 
@@ -18,7 +18,7 @@ export function LeaveContext({ leaveRequestId }: { leaveRequestId: string }) {
     api<Context>(`/leave/requests/${leaveRequestId}/context`).then(setContext).catch(() => undefined);
   }, [leaveRequestId]);
 
-  if (!context) return null;
+  if (!context) return <Busy label="Loading leave context"><div className="grid split" style={{ marginBottom: 12 }}><SkeletonPanel title={false} lines={3} /><SkeletonPanel title={false} lines={3} /></div></Busy>;
 
   return (
     <div className="grid split" style={{ marginBottom: 12 }}>

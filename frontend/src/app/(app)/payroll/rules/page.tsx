@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, PageHead, Panel, Table, formatDate } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, PageHead, Panel, SkeletonPage, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Version = { country: string; version: string; from: string; to: string | null; status: "current" | "past" | "upcoming"; figures: { label: string; value: string }[] };
@@ -17,7 +17,7 @@ function RulesPage() {
     api<Data>("/payroll/rules").then(setData);
   }, []);
 
-  if (!data) return <div className="loadingpage">Loading…</div>;
+  if (!data) return <SkeletonPage variant="list" cols={4} actions={0} />;
   const today = new Date().toLocaleDateString("en-CA");
 
   return (

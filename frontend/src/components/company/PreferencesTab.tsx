@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Banner, Field, Panel } from "@/components/ui";
+import { Badge, Banner, Field, LoadingPanel, Panel, Button, Form, SubmitButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Preferences = {
@@ -27,7 +27,7 @@ export function PreferencesTab() {
     api<Preferences>("/company/preferences").then(setForm);
   }, []);
 
-  if (!form) return <div className="empty">Loading…</div>;
+  if (!form) return <LoadingPanel body="form" fields={6} />;
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -48,7 +48,7 @@ export function PreferencesTab() {
   const statusBadge = { not_started: <Badge tone="gray" label="Not started" />, skipped: <Badge tone="amber" label="Skipped for later" />, confirmed: <Badge tone="green" label="Confirmed" /> }[form.status];
 
   return (
-    <form onSubmit={save}>
+    <Form onSubmit={save}>
       {notice && <Banner tone="success">{notice}</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
       <Panel
@@ -56,8 +56,8 @@ export function PreferencesTab() {
         subtitle="Optional. You can skip this step and come back later; leave types and policies are set up in Leave."
         right={
           <div className="actions">
-            {form.status !== "confirmed" && <button className="btn" type="button" onClick={() => void skip()}>Skip for now</button>}
-            <button className="btn primary" type="submit">Save preferences</button>
+            {form.status !== "confirmed" && <Button className="btn" type="button" onClick={() => skip()}>Skip for now</Button>}
+            <SubmitButton className="btn primary" busyText="Saving…">Save preferences</SubmitButton>
           </div>
         }
       >
@@ -110,6 +110,6 @@ export function PreferencesTab() {
           )}
         </div>
       </Panel>
-    </form>
+    </Form>
   );
 }

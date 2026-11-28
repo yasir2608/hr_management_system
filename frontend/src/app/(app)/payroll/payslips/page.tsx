@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
 import { PayslipBadges, signed, type PayslipSummary } from "@/components/payroll/Payslip";
-import { EmptyState, PageHead, Panel, Table, formatDate, money } from "@/components/ui";
+import { EmptyState, formatDate, LoadingTable, money, PageHead, Panel, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 
 function PayslipsPage() {
@@ -40,7 +40,7 @@ function PayslipsPage() {
         }
         bodyless
       >
-        {payslips === null ? <div className="empty">Loading…</div> : payslips.length === 0 ? <EmptyState title="No payslips found">Payslips appear here once a payroll run is approved.</EmptyState> : (
+        {payslips === null ? <LoadingTable rows={8} cols={5} /> : payslips.length === 0 ? <EmptyState title="No payslips found">Payslips appear here once a payroll run is approved.</EmptyState> : (
           <Table headers={["Payslip", "Employee", "Pay period", "Pay date", "Net pay", "Status"]}>
             {payslips.map((payslip) => (
               <tr key={payslip.id}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, Field, humanize, Modal, Panel, Table } from "@/components/ui";
+import { Badge, Banner, Field, humanize, Modal, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Task = { title: string; description?: string | null; owner_type: string; due_offset_days: number; is_required: boolean; employee_field_group: string | null };
@@ -73,9 +73,9 @@ export function TemplatesTab() {
             subtitle={template.description ?? undefined}
             right={
               <div className="row">
-                {!template.is_default && <button className="btn" onClick={() => void act(`/onboarding/templates/${template.id}/default`, "POST")}>Make default</button>}
+                {!template.is_default && <Button className="btn" onClick={() => act(`/onboarding/templates/${template.id}/default`, "POST")}>Make default</Button>}
                 <button className="btn" onClick={() => { setError(null); setEditing({ id: template.id, name: template.name, description: template.description ?? "", tasks: template.tasks }); }}>Edit</button>
-                {!template.is_default && <button className="btn danger" onClick={() => void act(`/onboarding/templates/${template.id}`, "DELETE")}>Remove</button>}
+                {!template.is_default && <Button className="btn danger" onClick={() => act(`/onboarding/templates/${template.id}`, "DELETE")}>Remove</Button>}
               </div>
             }
             bodyless
@@ -94,7 +94,7 @@ export function TemplatesTab() {
         ))}
       </div>
       {editing && (
-        <Modal title={editing.id ? "Edit checklist" : "New checklist"} onClose={() => setEditing(null)} footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save checklist</button></>}>
+        <Modal title={editing.id ? "Edit checklist" : "New checklist"} onClose={() => setEditing(null)} footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save checklist</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="stack" style={{ maxHeight: "60vh", overflow: "auto" }}>
             <Field label="Name" required error={error?.errors.name?.[0]}><input className="input" value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} /></Field>

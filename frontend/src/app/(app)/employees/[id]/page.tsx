@@ -11,7 +11,7 @@ import { OnboardingTasksPanel } from "@/components/onboarding/OnboardingTasksPan
 import { UpdateRequestsPanel } from "@/components/employees/UpdateRequestsPanel";
 import { ChangeStatusModal, EditDetailsModal, PayrollDetailsModal, RecordChangeModal } from "@/components/employees/EditModals";
 import { NoAccess } from "@/components/Guard";
-import { Badge, Banner, EmptyState, formatDate, humanize, initials, money, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, formatDate, humanize, initials, money, Panel, SkeletonPage, Table } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useTab } from "@/lib/useTab";
@@ -90,7 +90,7 @@ export default function EmployeeDetailPage() {
   }
 
   if (error) return error.status === 404 ? <NoAccess message="This employee does not exist, or is outside the people you have access to." /> : <EmptyState title={error.message} />;
-  if (!profile) return <div className="loadingpage">Loading…</div>;
+  if (!profile) return <SkeletonPage variant="detail" actions={2} />;
 
   const { summary, personal, history, pay, tax_details, bank, payroll_readiness } = profile.sections;
   const tabs = [

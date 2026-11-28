@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, PageHead, Panel, Table, formatDateTime } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDateTime, LoadingTable, PageHead, Panel, Table, Button } from "@/components/ui";
 import { api, ApiError, download } from "@/lib/api";
 
 type Entry = {
@@ -67,8 +67,8 @@ function ActivityPage() {
         title="Activity history"
         subtitle="Who changed what, and when. Entries cannot be changed or removed, and sensitive values are masked."
         actions={<>
-          <button className="btn" onClick={() => void checkIntegrity()}>Check integrity</button>
-          <button className="btn" onClick={() => void download("/activity/export", filters)}>Export CSV</button>
+          <Button className="btn" onClick={() => checkIntegrity()}>Check integrity</Button>
+          <Button className="btn" onClick={() => download("/activity/export", filters)}>Export CSV</Button>
         </>}
       />
       {error && <Banner tone="error">{error}</Banner>}
@@ -97,7 +97,7 @@ function ActivityPage() {
       </Panel>
 
       <Panel title={history ? `${history.total} entr${history.total === 1 ? "y" : "ies"}` : "Entries"} bodyless={!!history && history.data.length > 0}>
-        {!history ? <div className="empty">Loading…</div> : history.data.length === 0 ? <EmptyState icon="◷" title="No activity matches">Try other filters.</EmptyState> : (
+        {!history ? <LoadingTable rows={8} cols={5} /> : history.data.length === 0 ? <EmptyState icon="◷" title="No activity matches">Try other filters.</EmptyState> : (
           <>
             <Table headers={["When", "Who", "What happened", "Record", ""]}>
               {history.data.map((entry) => (

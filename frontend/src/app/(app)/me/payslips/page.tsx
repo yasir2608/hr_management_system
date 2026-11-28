@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
 import { KIND_LABEL, PayslipBadges, signed, type PayslipSummary } from "@/components/payroll/Payslip";
-import { EmptyState, PageHead, Panel, Table, formatDate, money } from "@/components/ui";
+import { EmptyState, formatDate, LoadingTable, money, PageHead, Panel, Table } from "@/components/ui";
 import { api } from "@/lib/api";
 
 function MyPayslipsPage() {
@@ -18,7 +18,7 @@ function MyPayslipsPage() {
     <>
       <PageHead eyebrow="My HR" title="My payslips" subtitle="Your payslip for each approved pay period. Open one to view, print or save it as a PDF." />
       <Panel bodyless>
-        {payslips === null ? <div className="empty">Loading…</div> : payslips.length === 0 ? <EmptyState icon="▤" title="No payslips yet">Your payslips appear here once your company approves a payroll run.</EmptyState> : (
+        {payslips === null ? <LoadingTable rows={5} cols={4} person={false} /> : payslips.length === 0 ? <EmptyState icon="▤" title="No payslips yet">Your payslips appear here once your company approves a payroll run.</EmptyState> : (
           <Table headers={["Pay period", "Pay date", "Payslip", "Net pay", "Status"]}>
             {payslips.map((payslip) => (
               <tr key={payslip.id}>

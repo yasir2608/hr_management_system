@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, Modal, PageHead, Panel, Table, formatDateTime } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDateTime, Modal, PageHead, Panel, SkeletonPage, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type SettingField = { key: string; label: string; required: boolean; max: number | null; sensitive: boolean; hint: string | null; default: string | null };
@@ -46,7 +46,7 @@ function BankFormatsPage() {
     }
   }
 
-  if (!data) return <div className="loadingpage">Loading…</div>;
+  if (!data) return <SkeletonPage variant="list" cols={4} />;
 
   return (
     <>
@@ -89,7 +89,7 @@ function BankFormatsPage() {
                       : <><Badge tone="amber" label={`${format.readiness.missing_count} of ${format.readiness.employees} incomplete`} /> <button className="link" onClick={() => setMissingFor(format)}>See who</button></>}
                   </td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    {data.can_manage && <><button className="btn soft" onClick={() => setEditing(format)}>Edit</button> <button className="btn" onClick={() => void remove(format)}>Remove</button></>}
+                    {data.can_manage && <><button className="btn soft" onClick={() => setEditing(format)}>Edit</button> <Button className="btn" onClick={() => remove(format)}>Remove</Button></>}
                   </td>
                 </tr>
               ))}
@@ -173,7 +173,7 @@ function FormatForm({ data, format, onClose, onSaved }: { data: Data; format?: B
   }
 
   return (
-    <Modal title={format ? `Edit ${format.name}` : "Set up a bank format"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => void save()} disabled={!template}>Save format</button></>}>
+    <Modal title={format ? `Edit ${format.name}` : "Set up a bank format"} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()} disabled={!template}>Save format</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
       <div className="formgrid">
         <Field label="Country" required error={fieldError("country_code")}>

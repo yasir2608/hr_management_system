@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EmptyState, formatDate, Panel, Person, Table } from "@/components/ui";
+import { EmptyState, formatDate, Panel, Person, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Row = {
@@ -37,6 +37,7 @@ export function UnpaidFeedTab() {
         <EmptyState icon="☀" title="No unpaid leave in this period" />
       ) : (
         <Table headers={["Employee", "Unpaid days", "Leave"]}>
+          {!feed && <SkeletonRows rows={6} cols={3} />}
           {feed?.data.map((row) => (
             <tr key={row.employee.id}>
               <td><Person name={row.employee.full_name ?? "—"} detail={row.employee.employee_number} /></td>

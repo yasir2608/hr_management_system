@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Banner, Field } from "@/components/ui";
+import { Banner, Field, Button } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { SessionUser } from "@/lib/types";
@@ -78,7 +78,7 @@ export default function RegisterPage() {
           </Field>
         </div>
         <div className="stack" style={{ marginTop: 18 }}>
-          <button className="btn primary block" type="submit" disabled={submitting}>{submitting ? "Creating workspace…" : "Create workspace"}</button>
+          <Button className="btn primary block" type="submit" disabled={submitting} busy={submitting} busyText="Creating workspace…">Create workspace</Button>
           <div className="tiny" style={{ textAlign: "center" }}>
             Already have an account? <Link className="link" href="/login">Sign in</Link>
           </div>

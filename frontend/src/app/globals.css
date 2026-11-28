@@ -203,6 +203,29 @@ textarea.input{min-height:80px;resize:vertical}
 .empty p{font-size:13px;max-width:380px;margin:0 auto 14px}
 .loadingpage{min-height:60vh;display:grid;place-items:center;color:var(--muted)}
 
+/*
+ * Loading UI (components/loading.tsx), shared by both portals and both themes.
+ * Skeleton colours: --surface-3/--track in dark, light greys otherwise. The spinner draws in currentColor,
+ * so it matches whatever button or text it sits in.
+ */
+.skel{display:block;max-width:100%;background-color:var(--surface-3,#e2e8f0);background-image:linear-gradient(90deg,transparent 0,var(--track,#f6f8fb) 50%,transparent 100%);background-size:200% 100%;background-repeat:no-repeat;border-radius:6px;animation:skel-shimmer 1.4s ease-in-out infinite}
+.skeltext{display:flex;flex-direction:column;min-width:0}
+.skelperson{display:flex;align-items:center;gap:10px;min-width:140px}
+.skelprofile{display:flex;align-items:center;gap:16px;padding-top:17px}
+.skelrow td{height:52px}
+.skelpad{padding:16px 17px}
+.skelpage > .panel + .panel,.skelpage > .grid + .panel,.skelpage > .panel + .grid{margin-top:14px}
+.skelpage > .stats + *{margin-top:0}
+@keyframes skel-shimmer{0%{background-position:150% 0}100%{background-position:-50% 0}}
+.spinner{display:inline-block;flex:none;vertical-align:-2px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.85;animation:spin .7s linear infinite}
+.loadingpage .spinner{color:var(--blue);border-width:3px}
+.btnbusy{display:inline-flex;align-items:center;gap:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .skel{animation:none;background-image:none}
+  .spinner{animation-duration:1.6s}
+}
+
 /* Modal */
 .modalback{position:fixed;inset:0;background:#18263d66;display:none;place-items:center;z-index:12;padding:18px}
 .modalback.show{display:grid}
@@ -361,6 +384,7 @@ textarea.input{min-height:80px;resize:vertical}
 .employee-dashboard .employee-shift-copy p{margin:0 0 10px;color:var(--muted);font-size:11px}
 .employee-dashboard .employee-action-body .btn{padding:8px 11px;font-size:11px}
 .employee-dashboard .employee-action-body .btn span{margin-left:6px}
+.employee-dashboard .employee-action-body .btn .btnbusy,.employee-dashboard .employee-action-body .btn .spinner{margin-left:0}
 .employee-dashboard .employee-shift-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .employee-dashboard .employee-break-button{background:var(--white);border-color:var(--line-strong,#d9e2ef);color:var(--text-2,#33445e)}
 .employee-dashboard .employee-break-button svg{width:14px;height:14px;flex:none}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Guard } from "@/components/Guard";
-import { Badge, Banner, EmptyState, Field, formatDate, formatDateTime, humanize, Modal, PageHead, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, formatDateTime, humanize, Modal, PageHead, Panel, SkeletonPage, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { countryName } from "@/lib/countries";
 import { statusLabel, type Employee } from "@/lib/employees";
@@ -39,7 +39,7 @@ function MyProfilePage() {
   useEffect(load, [load]);
 
   if (problem) return <><PageHead eyebrow="Me" title="My profile" /><EmptyState icon="◉" title={problem} /></>;
-  if (!profile) return <div className="loadingpage">Loading…</div>;
+  if (!profile) return <SkeletonPage variant="detail" actions={1} />;
 
   const { summary, personal = {} } = profile.sections;
   const pending = profile.requests.find((request) => request.status === "pending");
@@ -73,7 +73,7 @@ function MyProfilePage() {
       {notice && <Banner tone="success">{notice}</Banner>}
       {pending && (
         <Banner tone="info">
-          Your request from {formatDate(pending.created_at)} is waiting for HR. <button className="link" onClick={() => void withdraw(pending.id)}>Withdraw it</button>
+          Your request from {formatDate(pending.created_at)} is waiting for HR. <Button className="link" onClick={() => withdraw(pending.id)}>Withdraw it</Button>
         </Banner>
       )}
       <div className="grid two">
@@ -119,7 +119,7 @@ function MyProfilePage() {
         </div>
       )}
       {editing && (
-        <Modal title="Request a change" onClose={() => setEditing(null)} footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><button className="btn primary" onClick={() => void send()}>Send to HR</button></>}>
+        <Modal title="Request a change" onClose={() => setEditing(null)} footer={<><button className="btn" onClick={() => setEditing(null)}>Cancel</button><Button className="btn primary" onClick={() => send()}>Send to HR</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <p className="tiny" style={{ marginTop: 0 }}>Change the details that are out of date. HR reviews the request before anything changes.</p>
           <div className="formgrid" style={{ maxHeight: "50vh", overflow: "auto" }}>

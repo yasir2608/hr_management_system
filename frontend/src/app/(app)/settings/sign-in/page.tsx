@@ -2,7 +2,7 @@
 
 import { Guard } from "@/components/Guard";
 import { useEffect, useState } from "react";
-import { Banner, Field, PageHead, Panel } from "@/components/ui";
+import { Banner, Field, PageHead, Panel, SkeletonPage, Form, SubmitButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
 type Sso = {
@@ -55,13 +55,15 @@ function SignInSettingsPage() {
   const fieldError = (key: string) => error?.errors[`sso.${key}`]?.[0];
   const update = (patch: Partial<Sso>) => setSso((current) => ({ ...current, ...patch }));
 
+  if (!loaded && !error) return <SkeletonPage variant="settings" fields={4} />;
+
   return (
-    <form onSubmit={save}>
+    <Form onSubmit={save}>
       <PageHead
         eyebrow="Settings"
         title="Sign-in controls"
         subtitle="Decide how people in your company prove who they are when they sign in."
-        actions={<button className="btn primary" type="submit" disabled={!loaded}>Save changes</button>}
+        actions={<SubmitButton className="btn primary" disabled={!loaded} busyText="Saving…">Save changes</SubmitButton>}
       />
       {saved && <Banner tone="success">Sign-in controls saved. They apply from each person&apos;s next sign-in.</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
@@ -114,7 +116,7 @@ function SignInSettingsPage() {
           </div>
         </Panel>
       </div>
-    </form>
+    </Form>
   );
 }
 

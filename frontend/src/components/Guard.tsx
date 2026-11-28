@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
+import { SkeletonPage } from "@/components/ui";
 
 /**
  * Renders the page only for people holding one of the permissions. Others see a helpful
@@ -10,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 export function Guard({ permissions, children }: { permissions: string[]; children: React.ReactNode }) {
   const { access, can } = useAuth();
 
-  if (access === null) return <div className="loadingpage">Loading…</div>;
+  if (access === null) return <SkeletonPage variant="list" />;
 
   if (!can(...permissions)) return <NoAccess />;
 

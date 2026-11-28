@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Banner, EmptyState, Field, formatDate, humanize, Modal, Panel, Table } from "@/components/ui";
+import { Badge, Banner, EmptyState, Field, formatDate, humanize, Modal, Panel, Table, SkeletonRows, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { COUNTRIES, countryName } from "@/lib/countries";
 import { EMPLOYMENT_TYPES } from "@/lib/employees";
@@ -86,6 +86,7 @@ export function PoliciesTab() {
           <EmptyState icon="☀" title="No policies yet">Add a policy for each leave type that tracks an allowance.</EmptyState>
         ) : (
           <Table headers={["Policy", "Applies to", "Days per year", "Accrual", "Carry over", "In force", ""]}>
+            {!policies && <SkeletonRows rows={6} cols={7} person={false} />}
             {policies?.map((policy) => (
               <tr key={policy.id} style={!policy.is_current && !policy.is_future ? { opacity: 0.55 } : undefined}>
                 <td><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 5, background: policy.leave_type.color, marginRight: 7 }} /><strong>{policy.name}</strong><div className="tiny">{policy.leave_type.name}</div></td>
@@ -106,7 +107,7 @@ export function PoliciesTab() {
         )}
       </Panel>
       {form && (
-        <Modal title={form.versionOf ? "New version" : "New leave policy"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><button className="btn primary" onClick={() => void save()}>Save</button></>}>
+        <Modal title={form.versionOf ? "New version" : "New leave policy"} onClose={() => setForm(null)} footer={<><button className="btn" onClick={() => setForm(null)}>Cancel</button><Button className="btn primary" onClick={() => save()}>Save</Button></>}>
           {error && <Banner tone="error">{error.message}</Banner>}
           <div className="formgrid">
             {!form.versionOf && (

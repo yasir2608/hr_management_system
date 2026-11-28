@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApprovalDetail, approvalStatus } from "@/components/approvals/ApprovalDetail";
-import { Badge, EmptyState, Modal, PageHead, Panel, Person, formatDate, formatDateTime } from "@/components/ui";
+import { Badge, EmptyState, formatDate, formatDateTime, LoadingTable, Modal, PageHead, Panel, Person } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Item = {
@@ -77,7 +77,7 @@ function ApprovalsPage() {
         )}
         bodyless={!!inbox && inbox.data.length > 0}
       >
-        {!inbox ? <div className="empty">Loading…</div> : inbox.data.length === 0 ? <EmptyState icon="✓" title={EMPTY[view].title}>{EMPTY[view].text}</EmptyState> : (
+        {!inbox ? <LoadingTable rows={6} cols={4} /> : inbox.data.length === 0 ? <EmptyState icon="✓" title={EMPTY[view].title}>{EMPTY[view].text}</EmptyState> : (
           <div>
             {inbox.data.map((item) => (
               <div key={item.key} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderTop: "1px solid var(--line, #eef1f5)", flexWrap: "wrap" }}>
