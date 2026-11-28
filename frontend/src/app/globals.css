@@ -4,7 +4,8 @@
  */
 
 :root{
-  --blue:#1672df;--blue-dark:#0f61c2;--soft:#eaf2ff;--ink:#172b4d;--muted:#718096;--line:#e4eaf1;--line-soft:#edf0f4;--bg:#f5f7fa;--white:#fff;
+  /* --line, --line-soft and --bg are a touch darker and bluer than the design file so white cards stay distinct on low-contrast displays. */
+  --blue:#1672df;--blue-dark:#0f61c2;--soft:#eaf2ff;--ink:#172b4d;--muted:#718096;--line:#d8e0eb;--line-soft:#e5eaf1;--bg:#f0f4f9;--white:#fff;
   --green:#21845a;--greenbg:#eaf7ef;--amber:#a96a0a;--amberbg:#fff5e6;--red:#b54747;--redbg:#fdeeee;
   /* Older names still used by some screens */
   --blue2:var(--soft);--navy:var(--ink);--shadow:none;--radius:11px;
@@ -175,7 +176,7 @@ textarea.input{min-height:80px;resize:vertical}
 .banner.info{border-color:var(--info-line,#dae8fb);background:var(--info-bg,#f5f9ff);color:var(--info-fg,#3d5a80)}
 
 /* Tabs: the design's segmented control */
-.tabs{display:flex;gap:4px;padding:4px;background:var(--surface-3,#f0f3f8);border-radius:9px;width:max-content;max-width:100%;overflow:auto;margin-bottom:16px}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--surface-3,#e7ecf3);border-radius:9px;width:max-content;max-width:100%;overflow:auto;margin-bottom:16px}
 .tab{border:0;background:transparent;color:var(--text-3,#62738a);padding:7px 12px;border-radius:7px;font-weight:600;white-space:nowrap}
 .tab.on{background:var(--white);color:var(--blue);box-shadow:0 1px 3px #172b4d18}
 
