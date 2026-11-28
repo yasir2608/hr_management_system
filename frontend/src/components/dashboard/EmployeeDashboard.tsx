@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Banner, EmptyState, Panel, Stat, formatDate, humanize, initials, money } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { signed, type PayslipSummary } from "@/components/payroll/Payslip";
 
 type Data = {
   employee: { id: string; name: string; job_title: string | null; work_country: string | null; status: string };
   leave: { leave_type_id: string; leave_type: string; available: number; taken: number; pending: number; entitlement: number }[] | null;
-  attendance: { enabled: boolean; clocked_in: boolean; open_shift: { clock_in_local?: string } | null; minutes_today: number } | null;
+  attendance: { enabled: boolean; clocked_in: boolean; open_shift: { clock_in_local?: string } | null; minutes_today: number; standard_hours_per_day: number } | null;
   next_payday: string | null;
   latest_payslip: PayslipSummary | null;
   requests: { id: string; leave_type: string | null; status: string; start_date: string; end_date: string; days: number }[];
@@ -32,34 +31,47 @@ const REQUEST_MARK: Record<string, string> = { approved: "✓", declined: "✕",
 /** The employee's own requests live on the "My leave" tab ("Requests" is the approvers' queue). */
 const MY_REQUESTS = "/leave?tab=mine";
 
-function attendanceNote(attendance: NonNullable<Data["attendance"]>) {
-  if (!attendance.enabled) return "Attendance is not enabled for your role";
-  const today = attendance.minutes_today > 0 ? `${hours(attendance.minutes_today)} today` : "";
-  if (attendance.clocked_in) {
-    const since = attendance.open_shift?.clock_in_local ? `Since ${attendance.open_shift.clock_in_local}` : "Shift in progress";
-    return today ? `${since} · ${today}` : since;
-  }
-  return today ? `Clocked out · ${today}` : "Your workday hasn’t started yet";
-}
-
 /** The employee's own dashboard from the visual design ("My HR workspace"). */
 export function EmployeeDashboard() {
-  const { can } = useAuth();
   const [data, setData] = useState<Data | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [clocking, setClocking] = useState(false);
+  const [clockNow, setClockNow] = useState<number | null>(null);
+  const [snapshotAt, setSnapshotAt] = useState<number | null>(null);
+  const [activeActionCard, setActiveActionCard] = useState(0);
+  const actionCarouselRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     api<{ data: Data | null }>("/dashboard/me")
       .then((result) => {
+        const syncedAt = Date.now();
         setData(result.data);
+        setSnapshotAt(syncedAt);
+        setClockNow(syncedAt);
         setError(null);
       })
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "We couldn’t load your dashboard."));
   }, []);
 
   useEffect(load, [load]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function showActionCard(index: number) {
+    const track = actionCarouselRef.current;
+    if (!track) return;
+    const next = Math.max(0, Math.min(1, index));
+    track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
+    setActiveActionCard(next);
+  }
+
+  function syncActionCard() {
+    const track = actionCarouselRef.current;
+    if (track?.clientWidth) setActiveActionCard(Math.round(track.scrollLeft / track.clientWidth));
+  }
 
   async function clock(direction: "in" | "out") {
     setError(null);
@@ -79,30 +91,58 @@ export function EmployeeDashboard() {
   }
   if (data === undefined) return <div className="loadingpage" aria-live="polite">Loading your dashboard…</div>;
   if (data === null) return null;
-  const annual = data.leave?.find((balance) => /annual/i.test(balance.leave_type)) ?? data.leave?.[0];
+  const annual = data.leave?.find((balance) => /annual|vacation|holiday/i.test(balance.leave_type));
   const attendance = data.attendance;
-  const quickActions = [
-    data.leave && { href: "/leave", icon: "＋", title: "Request time off", note: "Plan an upcoming break" },
-    attendance?.enabled && { href: "/attendance", icon: "◷", title: "View attendance", note: "Check your recent records" },
-    can("self.payslips.view") && { href: "/me/payslips", icon: "▤", title: "Open payslips", note: "View your pay statements" },
-  ].filter((action): action is { href: string; icon: string; title: string; note: string } => Boolean(action));
+  const shiftTargetMinutes = Math.max(60, Math.round(Number(attendance?.standard_hours_per_day ?? 8) * 60));
+  const liveMinutes = attendance?.clocked_in && snapshotAt !== null && clockNow !== null
+    ? Math.max(0, Math.floor((clockNow - snapshotAt) / 60_000))
+    : 0;
+  const shiftMinutes = Math.max(0, (attendance?.minutes_today ?? 0) + liveMinutes);
+  const shiftProgress = Math.min(100, Math.round((shiftMinutes / shiftTargetMinutes) * 100));
+  const shiftRemaining = Math.max(0, shiftTargetMinutes - shiftMinutes);
 
   return (
     <section className="employee-dashboard">
       {notice && <Banner tone="success">{notice}</Banner>}
       {error && <Banner tone="error">{error}</Banner>}
-      <div className="grid stats">
-        <Stat label={annual ? `${annual.leave_type} balance` : "Leave balance"} icon="▣" value={annual ? `${annual.available} days` : "—"} note={annual ? `${annual.taken} taken · ${annual.pending} waiting for approval` : "No leave types yet"} />
-        <div className="panel stat employee-attendance-stat">
-          <div className="statlabel"><span>Attendance today</span><span className="staticon">◷</span></div>
-          <div className="statnum employee-attendance-status">{!attendance?.enabled ? "Not tracked" : attendance.clocked_in ? "You’re clocked in" : attendance.minutes_today > 0 ? "Clocked out" : "Ready when you are"}</div>
-          <div className="statnote">{attendance ? attendanceNote(attendance) : "Attendance is not enabled for your role"}</div>
-          {attendance?.enabled && (
-            <div className="employee-clock-action">
-              <button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => void clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}</button>
+      <div className="grid stats employee-summary-grid">
+        <section className="panel employee-action-carousel" role="region" aria-labelledby="employee-carousel-title" aria-roledescription="carousel">
+          <div className="employee-carousel-heading">
+            <div><span className="employee-carousel-kicker">YOUR DAY</span><h2 id="employee-carousel-title">{activeActionCard === 0 ? "Shift progress" : "Annual leave"}</h2></div>
+            <div className="employee-carousel-controls">
+              <button type="button" className="employee-carousel-arrow" onClick={() => showActionCard(activeActionCard - 1)} disabled={activeActionCard === 0} aria-label="Previous card">‹</button>
+              <button type="button" className="employee-carousel-arrow" onClick={() => showActionCard(activeActionCard + 1)} disabled={activeActionCard === 1} aria-label="Next card">›</button>
             </div>
-          )}
-        </div>
+          </div>
+          <div className="employee-carousel-track" ref={actionCarouselRef} onScroll={syncActionCard}>
+            <article className="employee-action-slide employee-shift-slide" role="group" aria-roledescription="slide" aria-label="1 of 2: Shift progress">
+              <div className="employee-shift-meter" style={{ background: `conic-gradient(var(--blue) ${attendance?.enabled ? shiftProgress : 0}%, #e5ebf4 0)` }} role="progressbar" aria-label="Shift completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={attendance?.enabled ? shiftProgress : 0}>
+                <div><strong>{attendance?.enabled ? `${shiftProgress}%` : "—"}</strong><small>of shift</small></div>
+              </div>
+              <div className="employee-shift-copy">
+                <span className={`employee-shift-status${attendance?.clocked_in ? " is-active" : ""}`}><i />{!attendance?.enabled ? "Attendance unavailable" : attendance.clocked_in ? "You’re on the clock" : shiftMinutes > 0 ? "Shift complete for now" : "Ready to start?"}</span>
+                <h3>{attendance?.enabled ? <>{hours(shiftMinutes)} <span>/ {hours(shiftTargetMinutes)}</span></> : "Your company hasn’t enabled clock in"}</h3>
+                <p>{!attendance?.enabled ? "Ask your company administrator about attendance tracking." : shiftRemaining > 0 ? `${hours(shiftRemaining)} left in your daily target` : "Daily target reached"}</p>
+                {attendance?.enabled && <button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => void clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></button>}
+              </div>
+            </article>
+            <article className="employee-action-slide employee-leave-slide" role="group" aria-roledescription="slide" aria-label="2 of 2: Annual leave request">
+              <div className="employee-leave-heading"><span className="employee-leave-icon" aria-hidden="true">✳</span><div><span className="employee-carousel-kicker">PLAN A BREAK</span><h3>Request annual leave</h3></div></div>
+              {annual ? (
+                <>
+                  <div className="employee-leave-balance"><strong>{annual.available}</strong><span>days available</span></div>
+                  <p>{annual.pending > 0 ? `${annual.pending} day${annual.pending === 1 ? "" : "s"} currently waiting for approval` : "Choose the dates that work for you."}</p>
+                  <Link className="btn primary" href={MY_REQUESTS}>Start annual leave request <span aria-hidden="true">→</span></Link>
+                </>
+              ) : (
+                <><p>Annual leave has not been set up for your profile yet.</p><Link className="btn" href={MY_REQUESTS}>View my leave</Link></>
+              )}
+            </article>
+          </div>
+          <div className="employee-carousel-dots" aria-label={`Card ${activeActionCard + 1} of 2`}>
+            {[0, 1].map((index) => <button key={index} type="button" className={activeActionCard === index ? "active" : ""} onClick={() => showActionCard(index)} aria-label={`Show ${index === 0 ? "shift progress" : "annual leave request"}`} aria-current={activeActionCard === index ? "true" : undefined} />)}
+          </div>
+        </section>
         <Stat label="Next payday" icon="＄" value={data.next_payday ? formatDate(data.next_payday) : "—"} note={data.next_payday ? "Company pay schedule" : "Not set up yet"} />
         <Stat
           label="Latest payslip" icon="▤"
@@ -143,17 +183,6 @@ export function EmployeeDashboard() {
           </div>
         </Panel>
       </div>
-      {quickActions.length > 0 && (
-        <nav className="employee-quick-actions" aria-label="Quick actions">
-          {quickActions.map((action) => (
-            <Link key={action.href} href={action.href} className="employee-quick-action">
-              <span className="employee-quick-icon" aria-hidden="true">{action.icon}</span>
-              <span><b>{action.title}</b><small>{action.note}</small></span>
-              <span className="employee-request-arrow" aria-hidden="true">›</span>
-            </Link>
-          ))}
-        </nav>
-      )}
     </section>
   );
 }

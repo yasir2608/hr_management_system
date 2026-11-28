@@ -22,12 +22,14 @@ class Clock
     {
         $open = $this->openShift($employee);
         $timezone = $this->timezone($employee);
+        $preferences = CompanyPreference::current();
         $todayStart = now($timezone)->startOfDay()->utc();
 
         $today = AttendanceRecord::query()->where('employee_id', $employee->id)->where('clock_in_at', '>=', $todayStart)->get();
 
         return [
-            'enabled' => (bool) CompanyPreference::current()->attendance_enabled,
+            'enabled' => (bool) $preferences->attendance_enabled,
+            'standard_hours_per_day' => (float) $preferences->standard_hours_per_day,
             'restriction' => $this->restriction->describe(),
             'timezone' => $timezone,
             'local_time' => now($timezone)->toIso8601String(),
