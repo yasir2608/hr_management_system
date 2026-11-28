@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'employee_id', 'work_date', 'clock_in_at', 'clock_in_timezone', 'clock_in_utc_offset', 'clock_out_at', 'clock_out_timezone',
-    'clock_out_utc_offset', 'source', 'note', 'clock_in_ip', 'clock_out_ip',
+    'clock_out_utc_offset', 'source', 'note', 'clock_in_ip', 'clock_out_ip', 'break_started_at', 'break_seconds',
 ])]
 class AttendanceRecord extends Model
 {
@@ -22,7 +22,7 @@ class AttendanceRecord extends Model
      */
     protected function casts(): array
     {
-        return ['clock_in_at' => 'immutable_datetime', 'clock_out_at' => 'immutable_datetime', 'work_date' => 'date:Y-m-d', 'clock_in_utc_offset' => 'integer', 'clock_out_utc_offset' => 'integer'];
+        return ['clock_in_at' => 'immutable_datetime', 'clock_out_at' => 'immutable_datetime', 'break_started_at' => 'immutable_datetime', 'break_seconds' => 'integer', 'work_date' => 'date:Y-m-d', 'clock_in_utc_offset' => 'integer', 'clock_out_utc_offset' => 'integer'];
     }
 
     /**
@@ -70,6 +70,8 @@ class AttendanceRecord extends Model
      */
     public function minutes(): int
     {
-        return (int) $this->clock_in_at->diffInMinutes($this->clock_out_at ?? now());
+        $elapsed = $this->clock_in_at->diffInSeconds($this->clock_out_at ?? now());
+        $break = (int) $this->break_seconds + ($this->break_started_at ? $this->break_started_at->diffInSeconds($this->clock_out_at ?? now()) : 0);
+        return max(0, intdiv((int) $elapsed - $break, 60));
     }
 }

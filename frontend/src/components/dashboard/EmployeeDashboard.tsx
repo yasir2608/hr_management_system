@@ -9,7 +9,7 @@ import { signed, type PayslipSummary } from "@/components/payroll/Payslip";
 type Data = {
   employee: { id: string; name: string; job_title: string | null; work_country: string | null; status: string };
   leave: { leave_type_id: string; leave_type: string; available: number; taken: number; pending: number; entitlement: number }[] | null;
-  attendance: { enabled: boolean; clocked_in: boolean; open_shift: { clock_in_local?: string } | null; minutes_today: number; standard_hours_per_day: number } | null;
+  attendance: { enabled: boolean; clocked_in: boolean; open_shift: { clock_in_local?: string; on_break?: boolean } | null; minutes_today: number; standard_hours_per_day: number } | null;
   next_payday: string | null;
   latest_payslip: PayslipSummary | null;
   requests: { id: string; leave_type: string | null; status: string; start_date: string; end_date: string; days: number }[];
@@ -86,6 +86,21 @@ export function EmployeeDashboard() {
     }
   }
 
+  async function toggleBreak() {
+    if (!attendance?.open_shift) return;
+    setError(null);
+    setClocking(true);
+    try {
+      const action = attendance.open_shift.on_break ? "end" : "start";
+      setNotice((await api<{ message: string }>(`/me/clock/break/${action}`, { method: "POST", body: {} })).message);
+      load();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Could not update your break.");
+    } finally {
+      setClocking(false);
+    }
+  }
+
   if (data === undefined && error) {
     return <div className="employee-dashboard"><Banner tone="error">{error}</Banner><button className="btn" onClick={load}>Try again</button></div>;
   }
@@ -94,7 +109,7 @@ export function EmployeeDashboard() {
   const annual = data.leave?.find((balance) => /annual|vacation|holiday/i.test(balance.leave_type));
   const attendance = data.attendance;
   const shiftTargetMinutes = Math.max(60, Math.round(Number(attendance?.standard_hours_per_day ?? 8) * 60));
-  const liveMinutes = attendance?.clocked_in && snapshotAt !== null && clockNow !== null
+  const liveMinutes = attendance?.clocked_in && !attendance.open_shift?.on_break && snapshotAt !== null && clockNow !== null
     ? Math.max(0, Math.floor((clockNow - snapshotAt) / 60_000))
     : 0;
   const shiftMinutes = Math.max(0, (attendance?.minutes_today ?? 0) + liveMinutes);
@@ -120,10 +135,15 @@ export function EmployeeDashboard() {
                 <div><strong>{attendance?.enabled ? `${shiftProgress}%` : "—"}</strong><small>of shift</small></div>
               </div>
               <div className="employee-shift-copy">
-                <span className={`employee-shift-status${attendance?.clocked_in ? " is-active" : ""}`}><i />{!attendance?.enabled ? "Attendance unavailable" : attendance.clocked_in ? "You’re on the clock" : shiftMinutes > 0 ? "Shift complete for now" : "Ready to start?"}</span>
+                <span className={`employee-shift-status${attendance?.clocked_in ? " is-active" : ""}`}><i />{!attendance?.enabled ? "Attendance unavailable" : attendance.open_shift?.on_break ? "You’re on a break" : attendance.clocked_in ? "You’re on the clock" : shiftMinutes > 0 ? "Shift complete for now" : "Ready to start?"}</span>
                 <h3>{attendance?.enabled ? <>{hours(shiftMinutes)} <span>/ {hours(shiftTargetMinutes)}</span></> : "Your company hasn’t enabled clock in"}</h3>
                 <p>{!attendance?.enabled ? "Ask your company administrator about attendance tracking." : shiftRemaining > 0 ? `${hours(shiftRemaining)} left in your daily target` : "Daily target reached"}</p>
-                {attendance?.enabled && <button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => void clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></button>}
+                {attendance?.enabled && <div className="employee-shift-actions">
+                  <button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => void clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></button>
+                  {attendance.clocked_in && <button className="btn employee-break-button" disabled={clocking} onClick={() => void toggleBreak()} aria-pressed={attendance.open_shift?.on_break ?? false}>
+                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d={attendance.open_shift?.on_break ? "M5 3.5 12 8l-7 4.5v-9Z" : "M5 3.5v9M11 3.5v9"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>{attendance.open_shift?.on_break ? "End break" : "Break"}
+                  </button>}
+                </div>}
               </div>
             </article>
             <article className="employee-action-slide employee-leave-slide" role="group" aria-roledescription="slide" aria-label="2 of 2: Annual leave request">

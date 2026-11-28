@@ -308,6 +308,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/', [ClockController::class, 'show']);
             Route::post('/in', [ClockController::class, 'in'])->middleware('throttle:20,1');
             Route::post('/out', [ClockController::class, 'out'])->middleware('throttle:20,1');
+            Route::post('/break/start', [ClockController::class, 'breakStart'])->middleware('throttle:20,1');
+            Route::post('/break/end', [ClockController::class, 'breakEnd'])->middleware('throttle:20,1');
         });
 
         Route::get('/me/attendance', [AttendanceHistoryController::class, 'mine'])->middleware('permission:self.attendance.clock');
