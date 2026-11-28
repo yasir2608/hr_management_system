@@ -43,6 +43,7 @@ class EmployeeRules
             'start_date' => ['required', 'date'],
             'job_title' => ['required', 'string', 'max:255'],
             'employment_type' => ['nullable', Rule::in(Employee::EMPLOYMENT_TYPES)],
+            'working_hours_per_day' => self::workingHours(),
             'department_id' => ['nullable', $inCompany('departments')],
             'team_id' => ['nullable', $inCompany('teams')],
             'manager_id' => ['nullable', $inCompany('employees')],
@@ -51,6 +52,16 @@ class EmployeeRules
             'work_country' => ['required', Rule::in(CompanyAccountRequest::COUNTRIES)],
             'status' => ['nullable', Rule::in([Employee::STATUS_INVITED, Employee::STATUS_ONBOARDING, Employee::STATUS_ACTIVE])],
         ];
+    }
+
+    /**
+     * Daily working hours: optional (8 when left out), from 1 to 24 in quarter hours.
+     *
+     * @return list<mixed>
+     */
+    public static function workingHours(): array
+    {
+        return ['nullable', 'numeric', 'between:1,24', 'multiple_of:0.25'];
     }
 
     /**
@@ -92,7 +103,7 @@ class EmployeeRules
      */
     public static function attributes(?string $country): array
     {
-        $names = ['job_title' => 'job title', 'work_country' => 'country of employment', 'manager_id' => 'manager', 'pay.amount' => 'pay amount'];
+        $names = ['working_hours_per_day' => 'working hours per day', 'job_title' => 'job title', 'work_country' => 'country of employment', 'manager_id' => 'manager', 'pay.amount' => 'pay amount'];
 
         foreach (config("countries.{$country}.fields", []) as $key => $field) {
             $names["tax_details.{$key}"] = $field['label'];

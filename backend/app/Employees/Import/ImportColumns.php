@@ -27,6 +27,7 @@ class ImportColumns
             'start_date' => ['Start date', true, false, $reasons['start_date'].' YYYY-MM-DD.', '2025-03-01'],
             'job_title' => ['Job title', true, false, $reasons['job_title'], 'Product designer'],
             'employment_type' => ['Employment type', false, false, 'full_time, part_time, fixed_term or intern', 'full_time'],
+            'working_hours_per_day' => ['Working hours per day', false, false, 'Hours per day, 1 to 24. Leave empty for 8.', '8'],
             'department' => ['Department', false, false, 'Name of an existing department.', 'Design'],
             'team' => ['Team', false, false, 'Name of an existing team.', ''],
             'location' => ['Location', false, false, 'Code or name of an existing location.', 'LDN'],

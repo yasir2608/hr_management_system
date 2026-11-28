@@ -24,6 +24,7 @@ class EmployeePresenter
             'work_email' => $employee->work_email,
             'current_job_title' => $employee->current_job_title,
             'current_employment_type' => $employee->current_employment_type,
+            'current_working_hours_per_day' => $employee->workingHoursPerDay(),
             'current_status' => $employee->current_status,
             'current_work_arrangement' => $employee->current_work_arrangement,
             'work_country' => $employee->work_country,

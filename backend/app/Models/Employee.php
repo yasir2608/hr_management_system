@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'user_id', 'employee_number', 'first_name', 'last_name', 'preferred_name', 'work_email', 'personal_email', 'phone',
     'date_of_birth', 'gender', 'nationality', 'address_line1', 'address_line2', 'city', 'region', 'postal_code', 'address_country',
     'emergency_contact_name', 'emergency_contact_relationship', 'emergency_contact_phone',
-    'start_date', 'end_date', 'current_job_title', 'current_employment_type', 'current_department_id', 'current_team_id',
+    'start_date', 'end_date', 'current_job_title', 'current_employment_type', 'current_working_hours_per_day', 'current_department_id', 'current_team_id',
     'current_manager_id', 'current_location_id', 'current_work_arrangement', 'work_country', 'current_status',
 ])]
 class Employee extends Model
@@ -54,12 +54,23 @@ class Employee extends Model
 
     public const WORK_ARRANGEMENTS = ['onsite', 'remote', 'hybrid'];
 
+    /** Daily working hours for a new employee unless HR sets another value. */
+    public const DEFAULT_WORKING_HOURS = 8;
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['date_of_birth' => 'date:Y-m-d', 'start_date' => 'date:Y-m-d', 'end_date' => 'date:Y-m-d'];
+        return ['date_of_birth' => 'date:Y-m-d', 'start_date' => 'date:Y-m-d', 'end_date' => 'date:Y-m-d', 'current_working_hours_per_day' => 'decimal:2'];
+    }
+
+    /**
+     * Hours this employee is expected to work per day (falls back to the default before the row is reloaded).
+     */
+    public function workingHoursPerDay(): float
+    {
+        return (float) ($this->current_working_hours_per_day ?? self::DEFAULT_WORKING_HOURS);
     }
 
     public function fullName(): string

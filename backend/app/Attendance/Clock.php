@@ -29,7 +29,8 @@ class Clock
 
         return [
             'enabled' => (bool) $preferences->attendance_enabled,
-            'standard_hours_per_day' => (float) $preferences->standard_hours_per_day,
+            // The employee's own daily hours (8 unless HR set another value).
+            'standard_hours_per_day' => $employee->workingHoursPerDay(),
             'restriction' => $this->restriction->describe(),
             'timezone' => $timezone,
             'local_time' => now($timezone)->toIso8601String(),

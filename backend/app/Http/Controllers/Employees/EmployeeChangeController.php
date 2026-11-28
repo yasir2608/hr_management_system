@@ -55,7 +55,7 @@ class EmployeeChangeController extends Controller
     }
 
     /**
-     * Records an effective-dated change: job, manager, location or pay.
+     * Records an effective-dated change: job (including daily working hours), manager, location or pay.
      */
     public function recordChange(Request $request, Employee $employee): JsonResponse
     {
@@ -74,6 +74,7 @@ class EmployeeChangeController extends Controller
                     'department_id' => ['nullable', $inCompany('departments')],
                     'team_id' => ['nullable', $inCompany('teams')],
                     'employment_type' => ['nullable', Rule::in(Employee::EMPLOYMENT_TYPES)],
+                    'working_hours_per_day' => EmployeeRules::workingHours(),
                 ],
                 'manager' => ['manager_id' => ['nullable', $inCompany('employees'), Rule::notIn([$employee->id])]],
                 'location' => ['location_id' => ['required', $inCompany('locations')], 'work_arrangement' => ['required', Rule::in(Employee::WORK_ARRANGEMENTS)]],
@@ -85,7 +86,7 @@ class EmployeeChangeController extends Controller
                     'hours_per_week' => ['nullable', 'numeric', 'between:1,80'],
                 ],
             },
-        ], ['manager_id.not_in' => 'An employee cannot be their own manager.', 'reason.required' => 'Give a short reason; it is kept with the history.']);
+        ], ['manager_id.not_in' => 'An employee cannot be their own manager.', 'reason.required' => 'Give a short reason; it is kept with the history.'], EmployeeRules::attributes(null));
 
         $actor = $request->user();
         $from = $data['effective_from'];
@@ -165,7 +166,7 @@ class EmployeeChangeController extends Controller
     private function currentValues(Employee $employee, string $type): array
     {
         return match ($type) {
-            'job' => $employee->only(['current_job_title', 'current_department_id', 'current_team_id', 'current_employment_type']),
+            'job' => $employee->only(['current_job_title', 'current_department_id', 'current_team_id', 'current_employment_type', 'current_working_hours_per_day']),
             'manager' => ['manager_id' => $employee->current_manager_id],
             'location' => $employee->only(['current_location_id', 'current_work_arrangement']),
             default => [],

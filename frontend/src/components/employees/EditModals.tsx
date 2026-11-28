@@ -91,7 +91,8 @@ export function RecordChangeModal({ employee, canChangePay, onClose, onDone, ini
   const [form, setForm] = useState<Record<string, string>>({
     effective_from: new Date().toISOString().slice(0, 10), reason: "",
     job_title: employee.current_job_title ?? "", department_id: employee.department?.id ?? "", team_id: employee.team?.id ?? "",
-    employment_type: employee.current_employment_type ?? "full_time", manager_id: employee.manager?.id ?? "",
+    employment_type: employee.current_employment_type ?? "full_time",
+    working_hours_per_day: String(employee.current_working_hours_per_day ?? 8), manager_id: employee.manager?.id ?? "",
     location_id: employee.location?.id ?? "", work_arrangement: employee.current_work_arrangement ?? "onsite",
     pay_basis: "salary", amount: "", currency: "", frequency: "annual",
   });
@@ -100,7 +101,7 @@ export function RecordChangeModal({ employee, canChangePay, onClose, onDone, ini
   const currency = options?.countries.find((country) => country.code === employee.work_country)?.currency ?? "";
 
   const fields: Record<string, string[]> = {
-    job: ["job_title", "department_id", "team_id", "employment_type"],
+    job: ["job_title", "department_id", "team_id", "employment_type", "working_hours_per_day"],
     manager: ["manager_id"],
     location: ["location_id", "work_arrangement"],
     compensation: ["pay_basis", "amount", "currency", "frequency"],
@@ -113,7 +114,7 @@ export function RecordChangeModal({ employee, canChangePay, onClose, onDone, ini
       <div className="formgrid">
         <Field label="What is changing">
           <select value={type} onChange={(event) => setType(event.target.value)}>
-            <option value="job">Job, department or team</option>
+            <option value="job">Job, team or working hours</option>
             <option value="manager">Manager</option>
             <option value="location">Location or work arrangement</option>
             {canChangePay && <option value="compensation">Pay</option>}
@@ -127,6 +128,9 @@ export function RecordChangeModal({ employee, canChangePay, onClose, onDone, ini
             <Field label="Job title" required error={err("job_title")}><input className="input" value={form.job_title} onChange={set("job_title")} /></Field>
             <Field label="Employment type">
               <select value={form.employment_type} onChange={set("employment_type")}>{EMPLOYMENT_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
+            </Field>
+            <Field label="Working hours per day" required error={err("working_hours_per_day")} hint="From 1 to 24, in quarter hours.">
+              <input className="input" type="number" min="1" max="24" step="0.25" value={form.working_hours_per_day} onChange={set("working_hours_per_day")} />
             </Field>
             <Field label="Department" optional>
               <select value={form.department_id} onChange={set("department_id")}><option value="">None</option>{options?.departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>

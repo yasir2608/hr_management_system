@@ -23,21 +23,25 @@ use Illuminate\Validation\ValidationException;
 class EmployeeRecord
 {
     /**
-     * @param  array{job_title: string, department_id?: ?string, team_id?: ?string, employment_type?: ?string}  $job
+     * @param  array{job_title: string, department_id?: ?string, team_id?: ?string, employment_type?: ?string, working_hours_per_day?: numeric-string|float|int|null}  $job  hours left out keep the current value
      */
     public function changeJob(Employee $employee, array $job, string $effectiveFrom, ?string $reason = null, ?User $actor = null): EmployeeJobHistory
     {
+        $hours = (float) ($job['working_hours_per_day'] ?? $employee->workingHoursPerDay());
+
         /** @var EmployeeJobHistory */
         return $this->roll(EmployeeJobHistory::class, $employee, [
             'job_title' => $job['job_title'],
             'department_id' => $job['department_id'] ?? null,
             'team_id' => $job['team_id'] ?? null,
             'employment_type' => $job['employment_type'] ?? null,
+            'working_hours_per_day' => $hours,
         ], $effectiveFrom, $reason, $actor, [
             'current_job_title' => $job['job_title'],
             'current_department_id' => $job['department_id'] ?? null,
             'current_team_id' => $job['team_id'] ?? null,
             'current_employment_type' => $job['employment_type'] ?? null,
+            'current_working_hours_per_day' => $hours,
         ]);
     }
 

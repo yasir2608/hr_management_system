@@ -16,7 +16,7 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useTab } from "@/lib/useTab";
 import { countryName } from "@/lib/countries";
-import { statusLabel, type Employee } from "@/lib/employees";
+import { formatWorkingHours, statusLabel, type Employee } from "@/lib/employees";
 
 type HistoryRow = { id: string; valid_from: string; valid_to: string | null; reason: string | null; [key: string]: unknown };
 type Profile = {
@@ -143,6 +143,7 @@ export default function EmployeeDetailPage() {
               <Detail label="Employee number" value={summary.employee_number} />
               <Detail label="Start date" value={formatDate(summary.start_date)} />
               <Detail label="Employment type" value={summary.current_employment_type && humanize(summary.current_employment_type)} />
+              <Detail label="Working hours" value={formatWorkingHours(summary.current_working_hours_per_day)} />
               <Detail label="Manager" value={summary.manager && <Link href={`/employees/${summary.manager.id}`}>{summary.manager.full_name}</Link>} />
               <Detail label="Department" value={summary.department?.name} />
               <Detail label="Team" value={summary.team?.name} />
@@ -186,7 +187,7 @@ export default function EmployeeDetailPage() {
 
       {tab === "history" && history && (
         <div className="stack">
-          <Panel title="Job" bodyless><HistoryTable rows={history.job} columns={[["job_title", "Job title"], ["department", "Department"], ["employment_type", "Type"]]} /></Panel>
+          <Panel title="Job" bodyless><HistoryTable rows={history.job} columns={[["job_title", "Job title"], ["department", "Department"], ["employment_type", "Type"], ["working_hours_per_day", "Hours a day"]]} /></Panel>
           <Panel title="Status" bodyless><HistoryTable rows={history.status} columns={[["status", "Status"]]} /></Panel>
           <div className="grid split">
             <Panel title="Manager" bodyless><HistoryTable rows={history.manager} columns={[["manager", "Manager"]]} /></Panel>

@@ -64,6 +64,8 @@ export type Employee = {
   end_date: string | null;
   current_job_title: string | null;
   current_employment_type: string | null;
+  /** Daily working hours (8 unless HR set another value). */
+  current_working_hours_per_day: number;
   current_status: EmployeeStatus;
   current_work_arrangement: string | null;
   work_country: string | null;
@@ -78,4 +80,10 @@ export type Employee = {
 
 export function statusLabel(status: string) {
   return { invited: "Invited", onboarding: "Onboarding", active: "Active", on_leave: "On leave", ended: "Ended" }[status] ?? status;
+}
+
+/** Daily working hours as shown on screen, e.g. "8 hours a day" or "7.5 hours a day". */
+export function formatWorkingHours(hours: number | string | null | undefined): string {
+  const value = Number(hours ?? 8);
+  return `${value} ${value === 1 ? "hour" : "hours"} a day`;
 }

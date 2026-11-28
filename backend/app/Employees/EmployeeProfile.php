@@ -103,7 +103,7 @@ class EmployeeProfile
         $locations = Location::query()->whereIn('id', $employee->locationHistory->pluck('location_id'))->pluck('name', 'id');
 
         return [
-            'job' => $employee->jobHistory->map(fn ($row): array => [...$this->historyRow($row, ['job_title', 'employment_type']), 'department' => $departments[$row->department_id] ?? null]),
+            'job' => $employee->jobHistory->map(fn ($row): array => [...$this->historyRow($row, ['job_title', 'employment_type', 'working_hours_per_day']), 'department' => $departments[$row->department_id] ?? null]),
             'manager' => $employee->managerHistory->map(fn ($row): array => [...$this->historyRow($row, []), 'manager' => $names[$row->manager_employee_id]?->fullName()]),
             'location' => $employee->locationHistory->map(fn ($row): array => [...$this->historyRow($row, ['work_arrangement']), 'location' => $locations[$row->location_id] ?? null]),
             'status' => $employee->statusHistory->map(fn ($row): array => $this->historyRow($row, ['status'])),

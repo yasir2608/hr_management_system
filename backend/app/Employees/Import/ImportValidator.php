@@ -104,7 +104,7 @@ class ImportValidator
         $lookup = fn (array $map, ?string $value): ?string => $value === null ? null : ($map[strtolower($value)] ?? 'unknown');
 
         $payload = [
-            ...collect($values)->only(['employee_number', 'first_name', 'last_name', 'preferred_name', 'work_email', 'personal_email', 'phone', 'date_of_birth', 'start_date', 'job_title', 'employment_type', 'work_arrangement', 'work_country'])->all(),
+            ...collect($values)->only(['employee_number', 'first_name', 'last_name', 'preferred_name', 'work_email', 'personal_email', 'phone', 'date_of_birth', 'start_date', 'job_title', 'employment_type', 'working_hours_per_day', 'work_arrangement', 'work_country'])->all(),
             'department_id' => $lookup($this->departments, $values['department'] ?? null),
             'team_id' => $lookup($this->teams, $values['team'] ?? null),
             'location_id' => $lookup($this->locations, $values['location'] ?? null),

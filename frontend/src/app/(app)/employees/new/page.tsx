@@ -23,7 +23,7 @@ type FormOptions = {
 
 const blank = {
   first_name: "", last_name: "", preferred_name: "", work_email: "", personal_email: "", phone: "", date_of_birth: "",
-  employee_number: "", start_date: "", job_title: "", employment_type: "full_time", department_id: "", team_id: "",
+  employee_number: "", start_date: "", job_title: "", employment_type: "full_time", working_hours_per_day: "8", department_id: "", team_id: "",
   manager_id: "", location_id: "", work_arrangement: "onsite", work_country: "", status: "onboarding",
 };
 
@@ -114,6 +114,9 @@ function AddEmployeePage() {
               <select value={form.employment_type} onChange={set("employment_type")}>
                 {EMPLOYMENT_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
               </select>
+            </Field>
+            <Field label="Working hours per day" error={err("working_hours_per_day")} hint="8 by default. HR can change it later from the employee record.">
+              <input className="input" type="number" min="1" max="24" step="0.25" value={form.working_hours_per_day} onChange={set("working_hours_per_day")} />
             </Field>
             <Field label="Department" optional error={err("department_id")}>
               <select value={form.department_id} onChange={set("department_id")}>

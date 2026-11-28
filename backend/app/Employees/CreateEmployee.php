@@ -49,6 +49,7 @@ class CreateEmployee
                 'department_id' => $data['department_id'] ?? null,
                 'team_id' => $data['team_id'] ?? null,
                 'employment_type' => $data['employment_type'] ?? null,
+                'working_hours_per_day' => $data['working_hours_per_day'] ?? Employee::DEFAULT_WORKING_HOURS,
             ], $start, 'Joined', $actor);
             $this->record->changeStatus($employee, $status, $start, 'Joined', $actor);
 
