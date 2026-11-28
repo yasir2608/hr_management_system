@@ -411,4 +411,6 @@ textarea.input{min-height:80px;resize:vertical}
 /* Light/dark switch in the top bar (both portals) */
 .themetoggle{flex:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--text-3,#63748b);font-size:16px;line-height:1;padding:0}
 .themetoggle:hover{border-color:var(--line-strong,#b6c7dd);color:var(--blue)}
-.staff .themetoggle{width:33px;height:33px;font-size:15px}
+.themetoggle svg{width:18px;height:18px;display:block}
+.staff .themetoggle{width:33px;height:33px}
+.staff .themetoggle svg{width:16px;height:16px}
