@@ -40,9 +40,6 @@ class Pakistan2025 implements CountryRules
 
     protected const SCHEMES = ['Punjab' => 'PESSI', 'Sindh' => 'SESSI', 'Khyber Pakhtunkhwa' => 'KPESSI', 'Balochistan' => 'BESSI'];
 
-    /** Last day this version's figures are known to apply to. Later periods still use them, with a warning. */
-    protected const TAX_YEAR_END = '2026-06-30';
-
     public function country(): string
     {
         return 'PK';
@@ -74,9 +71,6 @@ class Pakistan2025 implements CountryRules
             $result->blocking[] = 'Pakistan payroll is monthly; this group is paid '.str_replace('_', ' ', $context->payFrequency).'.';
 
             return $result;
-        }
-        if ($context->periodEnd->toDateString() > static::TAX_YEAR_END) {
-            $result->warnings[] = "Uses the {$this->version()} figures: rates for later tax years are not loaded yet. Check before approving.";
         }
 
         // Income tax.

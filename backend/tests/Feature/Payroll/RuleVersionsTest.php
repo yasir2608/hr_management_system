@@ -74,6 +74,46 @@ class RuleVersionsTest extends TestCase
         $this->assertSame(['label' => 'Tax rate', 'value' => '25%'], $versions[0]['figures'][0]);
     }
 
+    public function test_the_rules_page_says_when_no_version_covers_today(): void
+    {
+        $this->inCompany()->getJson('/api/payroll/rules')->assertJsonPath('countries.0.covers_today', true)->assertJsonPath('countries.0.covered_until', null);
+
+        config(['payroll_rules.versions' => ['GB' => [['class' => FlatRateRules::class, 'from' => '2025-04-06', 'to' => '2026-04-05']]]]);
+        $this->travelTo('2026-05-01 09:00:00');
+
+        $this->inCompany()->getJson('/api/payroll/rules')->assertJsonPath('countries.0.covers_today', false)->assertJsonPath('countries.0.covered_until', '2026-04-05');
+    }
+
+    public function test_a_period_after_the_last_version_is_blocked_not_calculated_with_older_rates(): void
+    {
+        config(['payroll_rules.versions' => ['GB' => [['class' => FlatRateRules::class, 'from' => '2025-04-06', 'to' => '2026-04-05']]]]);
+
+        $april = $this->calculate('2026-04-01');
+
+        $this->assertStringStartsWith('No ', $april['lines'][0]['results']['blocking'][0]);
+        $this->assertNull(collect($april['lines'][0]['results']['lines'])->firstWhere('code', 'tax'));
+    }
+
+    /**
+     * The shipped versions must each end with their tax year and follow on without a gap, so a period past the
+     * last loaded year is blocked rather than calculated with last year's figures.
+     */
+    public function test_shipped_rule_versions_end_with_their_tax_year_and_leave_no_gaps(): void
+    {
+        $shipped = (require config_path('payroll_rules.php'))['versions'];
+        new RulesRegistry($shipped);
+
+        foreach ($shipped as $country => $versions) {
+            foreach ($versions as $i => $version) {
+                $this->assertNotNull($version['to'], "{$country} {$version['class']} has no end date.");
+                $this->assertTrue(CarbonImmutable::parse($version['from'])->addYear()->subDay()->isSameDay(CarbonImmutable::parse($version['to'])), "{$country} {$version['class']} does not cover exactly one tax year.");
+                if (isset($versions[$i + 1])) {
+                    $this->assertTrue(CarbonImmutable::parse($version['to'])->addDay()->isSameDay(CarbonImmutable::parse($versions[$i + 1]['from'])), "{$country} has a gap after {$version['class']}.");
+                }
+            }
+        }
+    }
+
     public function test_a_period_with_no_version_is_not_calculated(): void
     {
         $registry = new RulesRegistry(['GB' => [['class' => FlatRateRules::class, 'from' => '2026-04-06', 'to' => null]]]);

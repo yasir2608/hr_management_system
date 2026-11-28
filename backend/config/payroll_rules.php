@@ -15,6 +15,10 @@ use App\Payroll\Rules\UnitedStates2026;
 | version in force for its period and stores the version name once approved.
 | A period with no version here cannot be calculated for that country.
 |
+| Every version ends on the last day of its tax year. Do not leave 'to' empty:
+| a later period must be blocked until that year's figures are added, never
+| calculated with last year's rates.
+|
 | The figures inside each rule class are demo values based on published rates.
 | They must be checked by payroll specialists before real use.
 |
@@ -22,19 +26,19 @@ use App\Payroll\Rules\UnitedStates2026;
 
 return [
     'versions' => [
-        // Tax year July to June. Open-ended until the next year's figures are added; later periods get a warning.
+        // Tax year 1 July to 30 June.
         'PK' => [
-            ['class' => Pakistan2025::class, 'from' => '2025-07-01', 'to' => null],
+            ['class' => Pakistan2025::class, 'from' => '2025-07-01', 'to' => '2026-06-30'],
         ],
         // Tax year 6 April to 5 April.
         'GB' => [
             ['class' => UnitedKingdom2025::class, 'from' => '2025-04-06', 'to' => '2026-04-05'],
-            ['class' => UnitedKingdom2026::class, 'from' => '2026-04-06', 'to' => null],
+            ['class' => UnitedKingdom2026::class, 'from' => '2026-04-06', 'to' => '2027-04-05'],
         ],
         // Calendar year.
         'US' => [
             ['class' => UnitedStates2025::class, 'from' => '2025-01-01', 'to' => '2025-12-31'],
-            ['class' => UnitedStates2026::class, 'from' => '2026-01-01', 'to' => null],
+            ['class' => UnitedStates2026::class, 'from' => '2026-01-01', 'to' => '2026-12-31'],
         ],
     ],
 ];
