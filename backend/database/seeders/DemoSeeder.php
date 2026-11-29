@@ -18,8 +18,11 @@ use App\Models\Location;
 use App\Models\PayrollGroup;
 use App\Models\PayrollSetting;
 use App\Models\Role;
+use App\Models\ShiftAssignment;
+use App\Models\ShiftRotation;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\WorkShift;
 use App\Onboarding\DefaultTemplate;
 use App\Tenancy\CurrentCompany;
 use Illuminate\Database\Seeder;
@@ -122,8 +125,9 @@ class DemoSeeder extends Seeder
         // [number, first, last, title, department, location, country, status, user email, manager number]
         $people = [
             ['NS-000', 'Sarah', 'Ahmed', 'Managing director', 'Leadership', $london, 'GB', 'active', 'sarah@northstar.example', null],
-            ['NS-001', 'Ava', 'Thompson', 'Product designer', 'Design', $london, 'GB', 'active', 'ava@northstar.example', 'NS-002'],
+            // Managers come before the people who report to them.
             ['NS-002', 'Noah', 'Williams', 'Engineering lead', 'Engineering', $london, 'GB', 'active', 'noah@northstar.example', 'NS-000'],
+            ['NS-001', 'Ava', 'Thompson', 'Product designer', 'Design', $london, 'GB', 'active', 'ava@northstar.example', 'NS-002'],
             ['NS-003', 'Mia', 'Chen', 'People partner', 'People', $newYork, 'US', 'active', null, 'NS-000'],
             ['NS-004', 'Oliver', 'Khan', 'Software engineer', 'Engineering', $lahore, 'PK', 'onboarding', null, 'NS-002'],
             ['NS-005', 'Amara', 'Lewis', 'Account manager', 'Customer team', $newYork, 'US', 'on_leave', null, 'NS-000'],
@@ -152,6 +156,32 @@ class DemoSeeder extends Seeder
             if ($managerNumber !== null) {
                 $record->changeManager($employee, Employee::query()->where('employee_number', $managerNumber)->value('id'), $start, 'Joined');
             }
+        }
+
+        // Shifts: a default day shift, plus a rotation for the engineering lead (week on week).
+        $shift = function (string $name, string $start, string $end, int $grace, string $color, bool $default = false): WorkShift {
+            $existing = WorkShift::query()->where('name', $name)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+            $shift = WorkShift::query()->create(['name' => $name, 'color' => $color, 'is_default' => $default && ! WorkShift::query()->where('is_default', true)->exists()]);
+            $shift->setRules(['start_time' => $start, 'end_time' => $end, 'break_minutes' => 30, 'late_grace_minutes' => $grace, 'early_leave_grace_minutes' => 0, 'follows_daylight_saving' => true], null);
+
+            return $shift;
+        };
+        $shift('Day shift', '09:00', '17:30', 10, '#315ee8', true);
+        $early = $shift('Early', '07:00', '15:30', 10, '#16845b');
+        $late = $shift('Late', '13:00', '21:30', 10, '#b06a00');
+        $shift('Night', '22:00', '06:30', 15, '#5b3cc4');
+        $rotation = ShiftRotation::query()->where('name', 'Early / Late weekly')->first();
+        if ($rotation === null) {
+            $rotation = ShiftRotation::query()->create(['name' => 'Early / Late weekly']);
+            $rotation->setPattern([['work_shift_id' => $early->id, 'days' => 7], ['work_shift_id' => $late->id, 'days' => 7]], null);
+        }
+        $noah = Employee::query()->where('employee_number', 'NS-002')->first();
+        if ($noah !== null && ! ShiftAssignment::query()->where('employee_id', $noah->id)->exists()) {
+            $monday = now()->startOfWeek()->toDateString();
+            ShiftAssignment::query()->create(['employee_id' => $noah->id, 'shift_rotation_id' => $rotation->id, 'rotation_start_date' => $monday, 'start_date' => $monday, 'source' => ShiftAssignment::SOURCE_MANUAL]);
         }
 
         // Payroll groups for the UK and Pakistan; US employees stay unassigned so the demo shows that warning.

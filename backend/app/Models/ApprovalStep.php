@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['approval_request_id', 'step_order', 'approver_user_id', 'approver_role', 'status', 'decided_by', 'decided_at', 'comment'])]
+#[Fillable(['approval_request_id', 'step_order', 'approver_user_id', 'approver_role', 'approver_source', 'status', 'decided_by', 'decided_at', 'comment'])]
 class ApprovalStep extends Model
 {
     use BelongsToCompany, HasUlids;

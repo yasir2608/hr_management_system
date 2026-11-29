@@ -2,13 +2,16 @@
 
 namespace App\Employees;
 
+use App\Approvals\ApprovalEngine;
 use App\Models\Employee;
 use App\Models\EmployeeCompensation;
 use App\Models\EmployeeJobHistory;
 use App\Models\EmployeeLocationHistory;
 use App\Models\EmployeeManagerHistory;
 use App\Models\EmployeeStatusHistory;
+use App\Models\ShiftChangeRequest;
 use App\Models\User;
+use App\Models\WorkingHoursChangeRequest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -45,11 +48,64 @@ class EmployeeRecord
         ]);
     }
 
+    /**
+     * Every employee has exactly one manager, except one person: the top of the company.
+     * A manager must still work here, and reporting lines cannot go round in a loop.
+     *
+     * @param  Employee|null  $employee  null for someone being added
+     */
+    public function ensureValidManager(?Employee $employee, ?string $managerId): void
+    {
+        if ($managerId === null) {
+            $top = self::topOfCompany($employee);
+
+            if ($top !== null) {
+                throw ValidationException::withMessages(['manager_id' => "Choose a manager. Only the person at the top of the company can be without one, and that is {$top->fullName()}."]);
+            }
+
+            return;
+        }
+
+        $manager = Employee::query()->find($managerId);
+
+        if ($manager === null) {
+            throw ValidationException::withMessages(['manager_id' => 'Choose a manager from this company.']);
+        }
+
+        if ($manager->current_status === Employee::STATUS_ENDED) {
+            throw ValidationException::withMessages(['manager_id' => "{$manager->fullName()} no longer works here. Choose a current employee."]);
+        }
+
+        if ($employee === null) {
+            return;
+        }
+
+        $seen = [];
+        for ($above = $manager; $above !== null && ! isset($seen[$above->id]); $above = $above->manager) {
+            if ($above->current_manager_id === $employee->id) {
+                throw ValidationException::withMessages(['manager_id' => "{$manager->fullName()} already reports to {$employee->fullName()}, directly or through others. Reporting lines cannot go round in a loop."]);
+            }
+            $seen[$above->id] = true;
+        }
+    }
+
+    /**
+     * The current employee without a manager (other than the one given), if there is one.
+     */
+    public static function topOfCompany(?Employee $except = null): ?Employee
+    {
+        return Employee::query()->whereNull('current_manager_id')->where('current_status', '!=', Employee::STATUS_ENDED)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->id))
+            ->orderBy('start_date')->first();
+    }
+
     public function changeManager(Employee $employee, ?string $managerId, string $effectiveFrom, ?string $reason = null, ?User $actor = null): ?EmployeeManagerHistory
     {
         if ($managerId === $employee->id) {
             throw ValidationException::withMessages(['manager_id' => 'An employee cannot be their own manager.']);
         }
+
+        $this->ensureValidManager($employee, $managerId);
 
         if ($managerId === null) {
             $this->closeCurrent(EmployeeManagerHistory::class, $employee, $effectiveFrom);
@@ -152,7 +208,46 @@ class EmployeeRecord
     private function applyIfInForce(Employee $employee, string $effectiveFrom, array $columns): void
     {
         if ($columns !== [] && $effectiveFrom <= now()->toDateString()) {
-            $employee->forceFill($columns)->save();
+            self::applyCurrent($employee, $columns);
+        }
+    }
+
+    /**
+     * Writes values now in force to the employee's current_* columns and follows up:
+     * - a new manager takes over waiting manager approval steps;
+     * - someone who has left has their open shift and working-hours requests cancelled.
+     *
+     * @param  array<string, mixed>  $columns
+     */
+    public static function applyCurrent(Employee $employee, array $columns): void
+    {
+        $managerBefore = $employee->current_manager_id;
+        $employee->forceFill($columns)->save();
+
+        if (array_key_exists('current_manager_id', $columns) && $managerBefore !== $employee->current_manager_id) {
+            app(ApprovalEngine::class)->followManagerChange($employee->unsetRelation('manager'));
+        }
+
+        if (($columns['current_status'] ?? null) === Employee::STATUS_ENDED) {
+            self::cancelOpenRequests($employee);
+        }
+    }
+
+    private static function cancelOpenRequests(Employee $employee): void
+    {
+        $engine = app(ApprovalEngine::class);
+        $open = [
+            ...ShiftChangeRequest::query()->with('approval')->where('employee_id', $employee->id)->whereIn('status', ShiftChangeRequest::OPEN_STATUSES)->get(),
+            ...WorkingHoursChangeRequest::query()->with('approval')->where('employee_id', $employee->id)->whereIn('status', WorkingHoursChangeRequest::OPEN_STATUSES)->get(),
+        ];
+
+        foreach ($open as $request) {
+            $actor = auth()->user() ?? $request->requester;
+            if ($request->approval !== null && $request->approval->isOpen() && $actor !== null) {
+                $engine->cancel($request->approval, $actor, "{$employee->fullName()} has left the company.");
+            } else {
+                $request->forceFill(['status' => 'cancelled', 'decided_at' => now()])->save();
+            }
         }
     }
 }

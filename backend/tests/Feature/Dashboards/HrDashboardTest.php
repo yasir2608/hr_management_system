@@ -67,7 +67,8 @@ class HrDashboardTest extends TestCase
 
     public function test_recent_activity_shows_people_changes_to_those_allowed(): void
     {
-        $this->inCompany()->postJson('/api/employees', ['first_name' => 'Taylor', 'last_name' => 'Chen', 'work_email' => 'taylor@example.test', 'start_date' => '2026-07-06', 'job_title' => 'Designer', 'work_country' => 'GB'])->assertCreated();
+        $this->inCompany()->postJson('/api/employees', ['first_name' => 'Taylor', 'last_name' => 'Chen', 'work_email' => 'taylor@example.test', 'start_date' => '2026-07-06', 'job_title' => 'Designer', 'work_country' => 'GB',
+            'manager_id' => $this->employee->id])->assertCreated();
 
         $activity = $this->inCompany()->getJson('/api/dashboard/hr')->json('recent_activity');
         $this->assertNotEmpty($activity);

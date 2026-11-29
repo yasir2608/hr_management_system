@@ -40,7 +40,7 @@ export const navGroups: NavGroup[] = [
       { href: "/leave", label: "Leave", icon: "▣", permissions: ["leave.policies.manage", "leave.requests.view", "leave.approve", "self.leave.request"] },
       { href: "/approvals", label: "Approvals", icon: "✓" },
       {
-        href: "/attendance", label: "Attendance", icon: "◷", permissions: ["self.attendance.clock", "attendance.view", "attendance.manage"],
+        href: "/attendance", label: "Attendance", icon: "◷", permissions: ["self.attendance.clock", "attendance.view", "attendance.manage", "attendance.shifts.manage"],
         children: [{ href: "/attendance/clock", label: "Clock in / out", icon: "◷", permissions: ["self.attendance.clock"] }],
       },
       {

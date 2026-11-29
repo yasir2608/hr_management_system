@@ -12,8 +12,14 @@ use App\Http\Controllers\Approvals\ApprovalController;
 use App\Http\Controllers\Approvals\ApprovalInboxController;
 use App\Http\Controllers\Attendance\AttendanceExceptionController;
 use App\Http\Controllers\Attendance\AttendanceHistoryController;
+use App\Http\Controllers\Attendance\AttendanceSettingsController;
 use App\Http\Controllers\Attendance\ClockController;
 use App\Http\Controllers\Attendance\CorrectionController;
+use App\Http\Controllers\Attendance\ShiftAssignmentController;
+use App\Http\Controllers\Attendance\ShiftChangeController;
+use App\Http\Controllers\Attendance\ShiftRotationController;
+use App\Http\Controllers\Attendance\WorkingHoursChangeController;
+use App\Http\Controllers\Attendance\WorkShiftController;
 use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MfaController;
@@ -25,6 +31,7 @@ use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Company\CompanyBillingController;
 use App\Http\Controllers\Company\CompanyProfileController;
 use App\Http\Controllers\Company\CurrentCompanyController;
+use App\Http\Controllers\Company\HolidayController;
 use App\Http\Controllers\Company\PayrollCountryController;
 use App\Http\Controllers\Company\PreferencesController;
 use App\Http\Controllers\Company\RegionalSettingsController;
@@ -192,6 +199,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::apiResource('teams', TeamController::class)->only(['store', 'update', 'destroy']);
         });
 
+        // Work shift, late grace period and holidays: owners and HR (attendance settings).
+        Route::get('/attendance/settings', [AttendanceSettingsController::class, 'show'])->middleware('permission:attendance.manage,company.settings.manage');
+        Route::put('/attendance/settings', [AttendanceSettingsController::class, 'update'])->middleware('permission:attendance.manage,company.settings.manage');
+        Route::get('/company/holidays', [HolidayController::class, 'index'])->middleware('permission:attendance.view,attendance.manage,company.settings.view,company.settings.manage');
+        Route::post('/company/holidays', [HolidayController::class, 'store'])->middleware('permission:attendance.manage,company.settings.manage');
+        Route::delete('/company/holidays/{holiday}', [HolidayController::class, 'destroy'])->middleware('permission:attendance.manage,company.settings.manage')->whereUlid('holiday');
+
         // Lists used by forms and filters across the app.
         Route::middleware('permission:company.settings.view,company.settings.manage,employees.view,users.view')->group(function (): void {
             Route::get('/locations', [LocationController::class, 'index']);
@@ -322,6 +336,37 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/attendance/corrections', [CorrectionController::class, 'index'])->middleware('permission:attendance.view,attendance.corrections.approve');
         Route::get('/attendance/records/{record}/corrections', [CorrectionController::class, 'history'])->whereUlid('record');
         Route::get('/attendance/employees/{employee}', [AttendanceHistoryController::class, 'forEmployee'])->whereUlid('employee');
+
+        // Shifts, rotations and assignments: people who manage shift schedules (or attendance); everyone reads the shift list (for requests).
+        Route::get('/attendance/shifts', [WorkShiftController::class, 'index'])->middleware('permission:self.attendance.clock,attendance.view,attendance.manage,attendance.shifts.manage');
+        Route::middleware('permission:attendance.shifts.manage,attendance.manage')->prefix('attendance')->group(function (): void {
+            Route::post('/shifts', [WorkShiftController::class, 'store']);
+            Route::put('/shifts/{shift}', [WorkShiftController::class, 'update'])->whereUlid('shift');
+            Route::delete('/shifts/{shift}', [WorkShiftController::class, 'destroy'])->whereUlid('shift');
+            Route::get('/rotations', [ShiftRotationController::class, 'index']);
+            Route::post('/rotations', [ShiftRotationController::class, 'store']);
+            Route::put('/rotations/{rotation}', [ShiftRotationController::class, 'update'])->whereUlid('rotation');
+            Route::delete('/rotations/{rotation}', [ShiftRotationController::class, 'destroy'])->whereUlid('rotation');
+            Route::post('/shift-assignments/preview', [ShiftAssignmentController::class, 'preview']);
+            Route::post('/shift-assignments', [ShiftAssignmentController::class, 'store']);
+            Route::patch('/shift-assignments/{assignment}', [ShiftAssignmentController::class, 'end'])->whereUlid('assignment');
+            Route::delete('/shift-assignments/{assignment}', [ShiftAssignmentController::class, 'destroy'])->whereUlid('assignment');
+        });
+        Route::get('/attendance/schedule', [ShiftAssignmentController::class, 'schedule'])->middleware('permission:attendance.view,attendance.manage,attendance.shifts.manage');
+        Route::get('/attendance/shift-assignments', [ShiftAssignmentController::class, 'index'])->middleware('permission:self.attendance.clock,attendance.view,attendance.manage,attendance.shifts.manage');
+        Route::get('/me/shifts', [ShiftAssignmentController::class, 'mine'])->middleware('permission:self.attendance.clock');
+
+        // Shift and working-hours change requests: by the employee, or for them by their manager or HR.
+        Route::middleware('permission:self.attendance.clock,attendance.view,attendance.manage')->group(function (): void {
+            Route::get('/me/shift-changes', [ShiftChangeController::class, 'mine']);
+            Route::post('/shift-changes', [ShiftChangeController::class, 'store'])->middleware('throttle:20,1');
+            Route::post('/shift-changes/{change}/cancel', [ShiftChangeController::class, 'cancel'])->whereUlid('change');
+            Route::post('/shift-changes/{change}/withdraw', [ShiftChangeController::class, 'withdraw'])->whereUlid('change');
+            Route::get('/me/working-hours-changes', [WorkingHoursChangeController::class, 'mine']);
+            Route::post('/working-hours-changes', [WorkingHoursChangeController::class, 'store'])->middleware('throttle:20,1');
+            Route::post('/working-hours-changes/{change}/cancel', [WorkingHoursChangeController::class, 'cancel'])->whereUlid('change');
+        });
+        Route::get('/attendance/shift-changes', [ShiftChangeController::class, 'index'])->middleware('permission:attendance.view,attendance.manage');
 
         // Contractors
         Route::middleware('permission:contractors.view,contractors.manage')->group(function (): void {

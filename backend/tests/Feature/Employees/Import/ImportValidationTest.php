@@ -61,8 +61,8 @@ class ImportValidationTest extends TestCase
     public function test_duplicates_within_the_file_are_caught(): void
     {
         $response = $this->upload(
-            ['E-0100', 'Ava', 'One', 'same@example.com', '2025-03-01', 'Designer', '', 'GB', '', '', ''],
-            ['E-0100', 'Ava', 'Two', 'same@example.com', '2025-03-01', 'Designer', '', 'GB', '', '', ''],
+            ['E-0100', 'Ava', 'One', 'same@example.com', '2025-03-01', 'Designer', '', 'GB', 'boss@example.com', '', ''],
+            ['E-0100', 'Ava', 'Two', 'same@example.com', '2025-03-01', 'Designer', '', 'GB', 'boss@example.com', '', ''],
         );
 
         $this->assertSame([], $response->json('rows.0.errors'));
@@ -73,7 +73,7 @@ class ImportValidationTest extends TestCase
     public function test_tax_identifiers_are_checked_against_the_employees_country(): void
     {
         $response = $this->upload(
-            ['', 'Ali', 'Raza', '', '2025-03-01', 'Engineer', '', 'PK', '', '35202-1234567-1', ''],
+            ['', 'Ali', 'Raza', '', '2025-03-01', 'Engineer', '', 'PK', 'boss@example.com', '35202-1234567-1', ''],
             ['', 'Sam', 'Lee', '', '2025-03-01', 'Engineer', '', 'US', '', 'AB123456C', ''],
         );
 
@@ -84,16 +84,23 @@ class ImportValidationTest extends TestCase
     public function test_a_manager_can_be_someone_earlier_in_the_same_file(): void
     {
         $response = $this->upload(
-            ['', 'Lead', 'Person', 'lead@example.com', '2025-03-01', 'Lead', '', 'GB', '', '', ''],
+            ['', 'Lead', 'Person', 'lead@example.com', '2025-03-01', 'Lead', '', 'GB', 'boss@example.com', '', ''],
             ['', 'Junior', 'Person', 'junior@example.com', '2025-03-01', 'Junior', '', 'GB', 'lead@example.com', '', ''],
         );
 
         $this->assertSame([], $response->json('rows.1.errors'));
     }
 
+    public function test_everyone_but_the_top_of_the_company_needs_a_manager(): void
+    {
+        $response = $this->upload(['', 'No', 'Manager', 'nm@example.com', '2025-03-01', 'Designer', '', 'GB', '', '', '']);
+
+        $this->assertStringStartsWith("Give the manager's work email. Only the top of the company can be without one", $response->json('rows.0.errors.manager_email'));
+    }
+
     public function test_rows_can_be_checked_again_after_fixing_setup(): void
     {
-        $id = $this->upload(['', 'Ava', 'T', '', '2025-03-01', 'Designer', 'Research', 'GB', '', '', ''])->json('id');
+        $id = $this->upload(['', 'Ava', 'T', '', '2025-03-01', 'Designer', 'Research', 'GB', 'boss@example.com', '', ''])->json('id');
 
         $this->asCompany(fn () => Department::factory()->create(['name' => 'Research']));
 

@@ -7,7 +7,9 @@ use App\Models\AttendanceCorrection;
 use App\Models\Contractor;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
+use App\Models\ShiftChangeRequest;
 use App\Models\User;
+use App\Models\WorkingHoursChangeRequest;
 use App\Tenancy\CurrentCompany;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -32,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Short, stable names for records that documents (and later approvals) attach to.
-        Relation::morphMap(['employee' => Employee::class, 'leave_request' => LeaveRequest::class, 'attendance_correction' => AttendanceCorrection::class, 'contractor' => Contractor::class]);
+        Relation::morphMap(['employee' => Employee::class, 'leave_request' => LeaveRequest::class, 'attendance_correction' => AttendanceCorrection::class, 'contractor' => Contractor::class, 'shift_change' => ShiftChangeRequest::class, 'working_hours_change' => WorkingHoursChangeRequest::class]);
 
         // A session ends after a period without use, on top of the absolute expiry.
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid

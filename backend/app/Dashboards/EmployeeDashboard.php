@@ -80,7 +80,7 @@ class EmployeeDashboard
             return null;
         }
 
-        return collect($status)->only(['enabled', 'clocked_in', 'open_shift', 'minutes_today', 'timezone', 'standard_hours_per_day'])->all();
+        return collect($status)->only(['enabled', 'clocked_in', 'open_shift', 'minutes_today', 'timezone', 'standard_hours_per_day', 'clocked_out_today', 'clocked_out_at_local', 'can_clock_in', 'today', 'shift', 'multiple_clock_ins_allowed'])->all();
     }
 
     /**

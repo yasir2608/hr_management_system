@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 type Item = {
   key: string; source: "approval" | "payroll_run" | "contractor_invoice"; id: string; type: string; type_label: string; title: string;
   requester: string | null; facts: { label: string; value: string }[]; submitted_at: string | null; decided_at: string | null;
-  due_date: string | null; status: string; approver: string | null; step: string | null; action: string | null; link: string | null;
+  due_date: string | null; status: string; approver: string | null; approver_inactive?: boolean; step: string | null; action: string | null; link: string | null;
   waiting_days: number | null; overdue: boolean;
 };
 type Inbox = {
@@ -97,7 +97,7 @@ function ApprovalsPage() {
                     {item.submitted_at && <>Sent {formatDateTime(item.submitted_at)}</>}
                     {item.waiting_days !== null && item.waiting_days > 0 && <> · waiting {item.waiting_days} day{item.waiting_days === 1 ? "" : "s"}</>}
                     {item.due_date && <> · due {formatDate(item.due_date)}{item.overdue && <> <Badge tone="red" label="Overdue" /></>}</>}
-                    {item.approver && <> · {item.step ? `${item.step}, ` : ""}approver: {item.approver}</>}
+                    {item.approver && <> · {item.step ? `${item.step}, ` : ""}approver: {item.approver}</>}{item.approver_inactive && <> · <span style={{ color: "var(--red)" }}>approver no longer has access — reassign</span></>}
                     {item.decided_at && view !== "waiting" && <> · decided {formatDateTime(item.decided_at)}</>}
                   </div>
                 </div>

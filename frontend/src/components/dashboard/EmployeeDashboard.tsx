@@ -5,11 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge, Banner, Panel, Stat, formatDate, humanize, initials, money, SkeletonPage, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { signed, type PayslipSummary } from "@/components/payroll/Payslip";
+import { ClockOutConfirm } from "@/components/attendance/ClockOutConfirm";
+import type { DayStatus, DayTag, WorkShift } from "@/components/attendance/attendance";
 
 type Data = {
   employee: { id: string; name: string; job_title: string | null; work_country: string | null; status: string };
   leave: { leave_type_id: string; leave_type: string; available: number; taken: number; pending: number; entitlement: number }[] | null;
-  attendance: { enabled: boolean; clocked_in: boolean; open_shift: { clock_in_local?: string; on_break?: boolean } | null; minutes_today: number; standard_hours_per_day: number } | null;
+  attendance: {
+    enabled: boolean; clocked_in: boolean; open_shift: { clock_in_local?: string; on_break?: boolean } | null; minutes_today: number; standard_hours_per_day: number;
+    timezone: string; clocked_out_today: boolean; clocked_out_at_local: string | null; shift: WorkShift; multiple_clock_ins_allowed: boolean;
+    today: { status: DayStatus; expected_minutes: number; short_by_minutes: number; tags: DayTag[] };
+  } | null;
   next_payday: string | null;
   latest_payslip: PayslipSummary | null;
   requests: { id: string; leave_type: string | null; status: string; start_date: string; end_date: string; days: number }[];
@@ -55,6 +61,7 @@ export function EmployeeDashboard() {
   const [clocking, setClocking] = useState(false);
   const [clockNow, setClockNow] = useState<number | null>(null);
   const [snapshotAt, setSnapshotAt] = useState<number | null>(null);
+  const [confirmOut, setConfirmOut] = useState(false);
 
   const load = useCallback(() => {
     api<{ data: Data | null }>("/dashboard/me")
@@ -84,6 +91,7 @@ export function EmployeeDashboard() {
       setError(caught instanceof ApiError ? caught.message : "Could not record that.");
     } finally {
       setClocking(false);
+      setConfirmOut(false);
     }
   }
 
@@ -110,7 +118,8 @@ export function EmployeeDashboard() {
   // Annual leave first, then the rest in the order HR set them up.
   const leaveTypes = [...(data.leave ?? [])].sort((a, b) => Number(isAnnual(b.leave_type)) - Number(isAnnual(a.leave_type)));
   const attendance = data.attendance;
-  const shiftTargetMinutes = Math.max(60, Math.round(Number(attendance?.standard_hours_per_day ?? 8) * 60));
+  // The committed time for today (halved by a half day of leave), else the daily hours.
+  const shiftTargetMinutes = Math.max(60, attendance?.today?.expected_minutes || Math.round(Number(attendance?.standard_hours_per_day ?? 8) * 60));
   const liveMinutes = attendance?.clocked_in && !attendance.open_shift?.on_break && snapshotAt !== null && clockNow !== null
     ? Math.max(0, Math.floor((clockNow - snapshotAt) / 60_000))
     : 0;
@@ -132,11 +141,11 @@ export function EmployeeDashboard() {
                 <div><strong>{attendance?.enabled ? `${shiftProgress}%` : "—"}</strong><small>of shift</small></div>
               </div>
               <div className="employee-shift-copy">
-                <span className={`employee-shift-status${attendance?.clocked_in ? " is-active" : ""}`}><i />{!attendance?.enabled ? "Attendance unavailable" : attendance.open_shift?.on_break ? "You’re on a break" : attendance.clocked_in ? "You’re on the clock" : shiftMinutes > 0 ? "Shift complete for now" : "Ready to start?"}</span>
+                <span className={`employee-shift-status${attendance?.clocked_in ? " is-active" : ""}`}><i />{!attendance?.enabled ? "Attendance unavailable" : attendance.open_shift?.on_break ? "You’re on a break" : attendance.clocked_in ? "You’re on the clock" : attendance.clocked_out_today ? (attendance.today?.status === "short" ? "Clocked out · short day" : "Clocked out for today") : "Ready to start?"}</span>
                 <h3>{attendance?.enabled ? <>{hours(shiftMinutes)} <span>/ {hours(shiftTargetMinutes)}</span></> : "Your company hasn’t enabled clock in"}</h3>
-                <p>{!attendance?.enabled ? "Ask your company administrator about attendance tracking." : shiftRemaining > 0 ? `${hours(shiftRemaining)} left in your daily target` : "Daily target reached"}</p>
-                {attendance?.enabled && <div className="employee-shift-actions">
-                  <Button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => clock(attendance.clocked_in ? "out" : "in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></Button>
+                <p>{!attendance?.enabled ? "Ask your company administrator about attendance tracking." : attendance.clocked_out_today ? `Clocked out at ${attendance.clocked_out_at_local?.slice(11) ?? ""}. You can clock in again tomorrow.` : shiftRemaining > 0 ? `${hours(shiftRemaining)} left in your daily target` : "Daily target reached"}{attendance?.today?.tags?.includes("late") ? " · Marked late" : ""}{attendance?.today?.tags?.includes("left_early") ? " · Left early" : ""}</p>
+                {attendance?.enabled && !attendance.clocked_out_today && <div className="employee-shift-actions">
+                  <Button className={`btn ${attendance.clocked_in ? "" : "primary"}`} disabled={clocking} onClick={() => attendance.clocked_in ? setConfirmOut(true) : clock("in")}>{clocking ? "Saving…" : attendance.clocked_in ? "Clock out" : "Clock in"}<span aria-hidden="true">→</span></Button>
                   {attendance.clocked_in && <Button className="btn employee-break-button" disabled={clocking} onClick={() => toggleBreak()} aria-pressed={attendance.open_shift?.on_break ?? false}>
                     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d={attendance.open_shift?.on_break ? "M5 3.5 12 8l-7 4.5v-9Z" : "M5 3.5v9M11 3.5v9"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>{attendance.open_shift?.on_break ? "End break" : "Break"}
                   </Button>}
@@ -210,6 +219,17 @@ export function EmployeeDashboard() {
           </div>
         </Panel>
       </div>
+      {confirmOut && attendance && (
+        <ClockOutConfirm
+          workedMinutes={shiftMinutes}
+          expectedMinutes={attendance.today?.expected_minutes ?? 0}
+          shift={attendance.shift}
+          timezone={attendance.timezone}
+          multipleAllowed={attendance.multiple_clock_ins_allowed}
+          onConfirm={() => clock("out")}
+          onCancel={() => setConfirmOut(false)}
+        />
+      )}
     </section>
   );
 }

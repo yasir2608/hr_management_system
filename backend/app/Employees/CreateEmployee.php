@@ -36,6 +36,7 @@ class CreateEmployee
         $employee = DB::transaction(function () use ($data, $actor, $canSavePayroll): Employee {
             $start = $data['start_date'];
             $status = $data['status'] ?? Employee::STATUS_ONBOARDING;
+            $this->record->ensureValidManager(null, ($data['manager_id'] ?? null) ?: null);
 
             $employee = Employee::query()->create([
                 ...Arr::only($data, self::PERSONAL),

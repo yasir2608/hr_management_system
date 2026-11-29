@@ -77,12 +77,12 @@ class AddEmployeeTest extends TestCase
 
     public function test_numbers_and_work_emails_are_unique_within_the_company(): void
     {
-        $this->inCompany()->postJson('/api/employees', $this->payload())->assertCreated();
+        $first = $this->inCompany()->postJson('/api/employees', $this->payload())->assertCreated()->json('employee.id');
 
         $this->inCompany()->postJson('/api/employees', $this->payload(['employee_number' => 'E-0001']))
             ->assertJsonValidationErrors(['employee_number', 'work_email']);
 
-        $this->inCompany()->postJson('/api/employees', $this->payload(['work_email' => 'other@northstar.example']))
+        $this->inCompany()->postJson('/api/employees', $this->payload(['work_email' => 'other@northstar.example', 'manager_id' => $first]))
             ->assertCreated()->assertJsonPath('employee.employee_number', 'E-0002');
     }
 
