@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Badge, EmptyState, formatDate, Panel, Stat, Table, SkeletonRows } from "@/components/ui";
 import { api } from "@/lib/api";
-import { DAY_STATUS, DAY_TAG, hours, timeOf, type Day, type MonthSummary, type Shift } from "./attendance";
+import { DAY_STATUS, DAY_TAG, hours, shiftLabel, timeOf, type Day, type MonthSummary, type Shift } from "./attendance";
 
 /** The day's status with its late / left-early tags and what it means in minutes. */
 export function DayBadges({ day }: { day: Pick<Day, "status" | "tags" | "short_by_minutes" | "late_by_minutes" | "left_early_by_minutes" | "holiday" | "leave"> }) {
@@ -36,7 +36,7 @@ export function MonthView({ path, title, extraColumn }: { path: string; title: s
     api<MonthSummary>(path, { query: { month } }).then(setSummary).catch(() => setSummary(null));
   }, [path, month]);
 
-  const cols = extraColumn ? 7 : 6;
+  const cols = extraColumn ? 8 : 7;
 
   return (
     <div className="stack">
@@ -48,12 +48,13 @@ export function MonthView({ path, title, extraColumn }: { path: string; title: s
       </div>
       <Panel title={title} bodyless>
         {summary && summary.days.length === 0 ? <EmptyState icon="◷" title="Nothing recorded this month" /> : (
-          <Table headers={["Date", "Day", "In", "Out", "Time", "Note", ...(extraColumn ? [""] : [])]}>
+          <Table headers={["Date", "Day", "Shift", "In", "Out", "Time", "Note", ...(extraColumn ? [""] : [])]}>
             {!summary && <SkeletonRows rows={6} cols={cols} person={false} />}
             {summary?.days.flatMap((day) => [...(day.shifts.length > 0 ? day.shifts : [null]).map((shift, index) => (
               <tr key={shift?.id ?? day.date}>
                 <td>{index === 0 ? formatDate(day.date) : ""}</td>
                 <td>{index === 0 && <DayBadges day={day} />}</td>
+                <td className="tiny">{index === 0 && day.shift !== undefined ? shiftLabel(day.shift) : ""}</td>
                 <td>{shift ? timeOf(shift.clock_in_local) : "—"}</td>
                 <td>{!shift ? "—" : shift.clock_out_local ? timeOf(shift.clock_out_local) : <Badge tone="amber" label="Still clocked in" />}</td>
                 <td>{shift ? <>{hours(shift.minutes)}{shift.source !== "web" && <span className="tiny"> · {shift.source}</span>}</> : "—"}</td>
@@ -66,6 +67,7 @@ export function MonthView({ path, title, extraColumn }: { path: string; title: s
               <tr key={`${day.date}-total`} className="daytotal">
                 <td />
                 <td className="tiny">{day.status === "in_progress" ? "Total so far (settled after the day ends)" : "Day total"}</td>
+                <td />
                 <td colSpan={2} className="tiny">{day.shifts.length} clock-ins</td>
                 <td><strong>{hours(day.minutes)}</strong>{day.expected_minutes > 0 && <span className="tiny"> / {hours(day.expected_minutes)}</span>}</td>
                 <td />

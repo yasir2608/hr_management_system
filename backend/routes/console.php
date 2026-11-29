@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Reminders for approvals and tasks still waiting (never after the action is done).
 Schedule::command('notifications:remind')->dailyAt('08:00')->withoutOverlapping();
+
+// Future-dated employee changes (job and working hours, manager, location, status) switch on when their date arrives.
+Schedule::command('employees:apply-scheduled-changes')->dailyAt('00:15')->withoutOverlapping();

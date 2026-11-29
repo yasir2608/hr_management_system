@@ -65,7 +65,7 @@ class AttendanceDayRulesTest extends TestCase
 
     private function useShift(string $start, string $end, int $grace): void
     {
-        $this->asCompany(fn () => CompanyPreference::query()->firstOrFail()->forceFill(['shift_start_time' => $start, 'shift_end_time' => $end, 'late_grace_minutes' => $grace])->save());
+        $this->asCompany(fn () => $this->makeShift('Standard shift', $start, $end, $grace, true));
     }
 
     public function test_a_day_cut_short_of_the_daily_hours_is_short_and_a_full_day_is_complete(): void

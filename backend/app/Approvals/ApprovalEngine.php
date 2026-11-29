@@ -58,8 +58,12 @@ class ApprovalEngine
                 ->reject(fn (array $step): bool => $step['user'] === $requester->id)
                 ->values();
 
+            // The same approver twice in a row decides once.
+            $steps = $steps->reject(fn (array $step, int $index): bool => $index > 0
+                && $step['user'] === $steps[$index - 1]['user'] && ($step['user'] !== null || $step['role'] === $steps[$index - 1]['role']))->values();
+
             if ($steps->isEmpty()) {
-                $steps = collect([['user' => null, 'role' => $fallbackRole]]);
+                $steps = collect([['user' => null, 'role' => $fallbackRole, 'source' => 'role']]);
             }
 
             foreach ($steps as $index => $step) {
@@ -68,6 +72,7 @@ class ApprovalEngine
                     'step_order' => $index + 1,
                     'approver_user_id' => $step['user'],
                     'approver_role' => $step['user'] === null ? $step['role'] : null,
+                    'approver_source' => $step['source'],
                     'status' => $index === 0 ? ApprovalStep::STATUS_PENDING : ApprovalStep::STATUS_WAITING,
                 ]);
             }
@@ -247,19 +252,58 @@ class ApprovalEngine
     }
 
     /**
-     * @return array{user: ?string, role: ?string}
+     * @return array{user: ?string, role: ?string, source: string}
      */
     private function resolve(string $spec, ?Employee $employee): array
     {
-        if ($spec === 'manager') {
-            return ['user' => $employee?->manager?->user_id, 'role' => null];
-        }
+        return match (true) {
+            $spec === 'manager' => ['user' => $employee?->manager?->user_id, 'role' => null, 'source' => 'manager'],
+            $spec === 'second_manager' => ['user' => $employee?->manager?->manager?->user_id, 'role' => null, 'source' => 'second_manager'],
+            str_starts_with($spec, 'role:') => ['user' => null, 'role' => substr($spec, 5), 'source' => 'role'],
+            str_starts_with($spec, 'user:') => ['user' => substr($spec, 5), 'role' => null, 'source' => 'user'],
+            default => ['user' => $spec, 'role' => null, 'source' => 'user'],
+        };
+    }
 
-        if (str_starts_with($spec, 'role:')) {
-            return ['user' => null, 'role' => substr($spec, 5)];
-        }
+    /**
+     * After an employee's manager changes, their open requests' waiting manager (and manager's
+     * manager) steps move to the new people. A step that would land on the requester, or on nobody,
+     * goes to HR administrators instead.
+     */
+    public function followManagerChange(Employee $employee): void
+    {
+        $employee->loadMissing('manager.manager');
 
-        return ['user' => $spec, 'role' => null];
+        $requests = ApprovalRequest::query()->with('steps')->where('employee_id', $employee->id)
+            ->whereIn('status', [ApprovalRequest::STATUS_PENDING, ApprovalRequest::STATUS_INFO_REQUESTED])->get();
+
+        foreach ($requests as $request) {
+            foreach ($request->steps as $step) {
+                if (! in_array($step->status, [ApprovalStep::STATUS_PENDING, ApprovalStep::STATUS_WAITING, ApprovalStep::STATUS_INFO_REQUESTED], true)
+                    || ! in_array($step->approver_source, ['manager', 'second_manager'], true)) {
+                    continue;
+                }
+
+                $to = $step->approver_source === 'manager' ? $employee->manager?->user_id : $employee->manager?->manager?->user_id;
+                if ($to === $step->approver_user_id) {
+                    continue;
+                }
+
+                $from = $step->approver_user_id ?? "role:{$step->approver_role}";
+                $useRole = $to === null || $to === $request->requested_by;
+                $step->forceFill(['approver_user_id' => $useRole ? null : $to, 'approver_role' => $useRole ? 'hr_admin' : null])->save();
+
+                ApprovalEvent::query()->create([
+                    'approval_request_id' => $request->id, 'approval_step_id' => $step->id, 'actor_user_id' => auth()->id() ?? $request->requested_by,
+                    'action' => 'reassigned', 'comment' => 'The employee’s manager changed.', 'properties' => ['from' => $from, 'to' => $useRole ? 'role:hr_admin' : $to],
+                ]);
+
+                if ($step->status === ApprovalStep::STATUS_PENDING) {
+                    Notifier::resolve($request);
+                    $this->notifyApprover($request, $step->fresh());
+                }
+            }
+        }
     }
 
     /**
@@ -289,6 +333,7 @@ class ApprovalEngine
         return match ($request->type) {
             'leave_request' => '/leave',
             'attendance_correction' => '/attendance',
+            'shift_change', 'working_hours_change' => '/attendance?tab=myshifts',
             default => '/approvals',
         };
     }

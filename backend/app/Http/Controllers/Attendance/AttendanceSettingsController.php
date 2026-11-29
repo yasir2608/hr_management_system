@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Attendance;
 
+use App\Approvals\ApprovalChain;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyPreference;
 use App\Support\Activity;
@@ -9,8 +10,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The company's work shift and the grace period for late clock-ins. HR administrators and
- * owners (attendance.manage) set them; employees see them on the clock page.
+ * Attendance settings HR administrators and owners (attendance.manage) set: more than one clock-in
+ * a day, and who approves shift changes and working hours changes. Shifts themselves are managed
+ * with WorkShiftController.
  */
 class AttendanceSettingsController extends Controller
 {
@@ -22,24 +24,23 @@ class AttendanceSettingsController extends Controller
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'shift_start_time' => ['nullable', 'date_format:H:i', 'required_with:shift_end_time'],
-            'shift_end_time' => ['nullable', 'date_format:H:i', 'required_with:shift_start_time', 'different:shift_start_time'],
-            'late_grace_minutes' => ['required', 'integer', 'between:0,240'],
             'allow_multiple_clock_ins' => ['sometimes', 'boolean'],
-        ], [
-            'shift_start_time.required_with' => 'Enter when the shift starts, or clear both times.',
-            'shift_end_time.required_with' => 'Enter when the shift ends, or clear both times.',
-            'shift_end_time.different' => 'The shift must end at a different time from when it starts.',
-            'late_grace_minutes.between' => 'The grace period can be up to 240 minutes.',
-        ], ['late_grace_minutes' => 'grace period']);
+            'shift_change_approval' => ['sometimes', 'present', 'array'],
+            'working_hours_change_approval' => ['sometimes', 'present', 'array'],
+        ]);
 
         $preferences = CompanyPreference::current();
         $preferences->fill([
-            'shift_start_time' => $data['shift_start_time'] ?? null,
-            'shift_end_time' => $data['shift_end_time'] ?? null,
-            'late_grace_minutes' => (int) $data['late_grace_minutes'],
             'allow_multiple_clock_ins' => (bool) ($data['allow_multiple_clock_ins'] ?? $preferences->allow_multiple_clock_ins),
-        ])->save();
+        ]);
+
+        foreach (['shift_change_approval', 'working_hours_change_approval'] as $field) {
+            if ($request->exists($field)) {
+                $preferences->{$field} = ApprovalChain::validated($request->input($field), $field);
+            }
+        }
+
+        $preferences->save();
 
         Activity::record('attendance.settings_updated', 'Attendance settings saved', $preferences, Activity::changes($preferences));
 
@@ -51,14 +52,17 @@ class AttendanceSettingsController extends Controller
      */
     private function present(CompanyPreference $preferences): array
     {
-        $shift = $preferences->shift();
-
         return [
-            'shift_start_time' => $shift['start'] ?? null,
-            'shift_end_time' => $shift['end'] ?? null,
-            'late_grace_minutes' => (int) ($preferences->late_grace_minutes ?? 0),
             'allow_multiple_clock_ins' => (bool) $preferences->allow_multiple_clock_ins,
             'standard_hours_per_day' => (float) $preferences->standard_hours_per_day,
+            'shift_change_approval' => $preferences->shiftChangeApproval(),
+            'shift_change_approval_text' => ApprovalChain::describe($preferences->shiftChangeApproval()),
+            'shift_change_approval_warnings' => ApprovalChain::warnings($preferences->shiftChangeApproval()),
+            'working_hours_change_approval' => $preferences->workingHoursChangeApproval(),
+            'working_hours_change_approval_text' => ApprovalChain::describe($preferences->workingHoursChangeApproval()),
+            'working_hours_change_approval_warnings' => ApprovalChain::warnings($preferences->workingHoursChangeApproval()),
+            'approval_presets' => ApprovalChain::PRESETS,
+            'approval_options' => ApprovalChain::options(),
         ];
     }
 }

@@ -7,7 +7,9 @@ use App\Models\AttendanceRecord;
 use App\Models\CompanyHoliday;
 use App\Models\CompanyPreference;
 use App\Models\Employee;
+use App\Models\EmployeeJobHistory;
 use App\Models\LeaveRequest;
+use App\Models\WorkShift;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
@@ -23,7 +25,7 @@ use Illuminate\Support\Collection;
  * - A past working day without any clock-in and without approved full-day leave is absent.
  *   Absences are only counted while the person is employed and from the day the company
  *   switched attendance on.
- * - When the company sets a work shift, a day is tagged late (clock-in after the start plus the
+ * - When the employee has a shift that day (ShiftSchedule), a day is tagged late (clock-in after the start plus the
  *   grace period) and left early (clock-out before the end). Days with half-day leave are not tagged.
  */
 class AttendanceDays
@@ -59,7 +61,7 @@ class AttendanceDays
 
     private const TRACKED_STATUSES = [Employee::STATUS_ACTIVE, Employee::STATUS_ON_LEAVE, Employee::STATUS_ENDED];
 
-    public function __construct(private readonly Clock $clock, private readonly WorkCalendar $calendar) {}
+    public function __construct(private readonly Clock $clock, private readonly WorkCalendar $calendar, private readonly ShiftSchedule $schedule) {}
 
     /**
      * @return list<array<string, mixed>>
@@ -96,13 +98,17 @@ class AttendanceDays
         $preferences = CompanyPreference::current();
         $workDays = $this->calendar->workDays();
         $dates = collect(CarbonPeriod::create($from, $to))->map(fn ($day): string => $day->toDateString());
+        $shifts = $this->schedule->forEmployees($employees, $from, $to);
+        $jobs = EmployeeJobHistory::query()->whereIn('employee_id', $ids)->where('valid_from', '<=', $to)
+            ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $from))->get()->groupBy('employee_id');
 
-        return $employees->mapWithKeys(function (Employee $employee) use ($records, $leave, $holidays, $preferences, $workDays, $dates): array {
+        return $employees->mapWithKeys(function (Employee $employee) use ($records, $leave, $holidays, $preferences, $workDays, $dates, $shifts, $jobs): array {
             $timezone = $this->clock->timezone($employee);
             $today = now($timezone)->toDateString();
             $ownHolidays = $holidays->filter(fn (CompanyHoliday $holiday): bool => $holiday->location_id === null || $holiday->location_id === $employee->current_location_id)
                 ->mapWithKeys(fn (CompanyHoliday $holiday): array => [$holiday->date->toDateString() => $holiday->name]);
             $ownLeave = $leave->get($employee->id, collect());
+            $ownJobs = $jobs->get($employee->id, collect());
 
             $days = $dates->map(fn (string $date): array => $this->build(
                 $employee, $date, $today, $timezone,
@@ -111,6 +117,8 @@ class AttendanceDays
                 $ownHolidays->get($date),
                 in_array(Carbon::parse($date)->isoWeekday(), $workDays, true),
                 $preferences,
+                $shifts[$employee->id][$date] ?? null,
+                self::hoursOn($employee, $ownJobs, $date),
             ))->values()->all();
 
             return [$employee->id => $days];
@@ -121,8 +129,13 @@ class AttendanceDays
      * @param  Collection<int, AttendanceRecord>  $records
      * @return array<string, mixed>
      */
-    private function build(Employee $employee, string $date, string $today, string $timezone, Collection $records, ?LeaveRequest $leave, ?string $holiday, bool $isWorkDay, CompanyPreference $preferences): array
+    private function build(Employee $employee, string $date, string $today, string $timezone, Collection $records, ?LeaveRequest $leave, ?string $holiday, bool $isWorkDay, CompanyPreference $preferences, ?array $shift, float $hours): array
     {
+        // A rotation decides the person's days: its days off are off, and the days it gives a shift are
+        // working days even on the company's days off. Holidays still apply.
+        if ($shift !== null && ($shift['source'] ?? null) === ShiftSchedule::SOURCE_ROTATION) {
+            $isWorkDay = ! ($shift['off'] ?? false);
+        }
         $isWorkingDay = $isWorkDay && $holiday === null;
         $tracked = $preferences->attendance_enabled
             && ($preferences->attendance_started_on === null || $date >= $preferences->attendance_started_on->toDateString())
@@ -132,7 +145,7 @@ class AttendanceDays
 
         $leaveShare = $leave === null || ! $isWorkingDay ? 0.0 : self::leaveShare($leave, $date);
         $onLongLeave = $employee->current_status === Employee::STATUS_ON_LEAVE;
-        $expected = $isWorkingDay && $tracked && ! $onLongLeave ? (int) round($employee->workingHoursPerDay() * 60 * (1 - $leaveShare)) : 0;
+        $expected = $isWorkingDay && $tracked && ! $onLongLeave ? (int) round($hours * 60 * (1 - $leaveShare)) : 0;
 
         $minutes = (int) $records->sum(fn (AttendanceRecord $record): int => $record->minutes());
         $open = $records->first(fn (AttendanceRecord $record): bool => $record->isOpen());
@@ -154,13 +167,14 @@ class AttendanceDays
             default => self::ABSENT,
         };
 
-        [$lateBy, $earlyBy] = $isWorkingDay && $tracked && $leaveShare == 0 ? $this->againstShift($preferences->shift(), $date, $timezone, $records) : [0, 0];
+        [$lateBy, $earlyBy] = $isWorkingDay && $tracked && $leaveShare == 0 && ! ($shift['off'] ?? false) ? $this->againstShift($shift, $date, $timezone, $records) : [0, 0];
         $earlyBy = $settlesTomorrow ? 0 : $earlyBy;
 
         return [
             'date' => $date,
             'status' => $status,
-            // Measured against the company's work shift, when one is set.
+            // The shift the employee works that day (see ShiftSchedule); late and early are measured against it.
+            'shift' => $shift ? collect(WorkShift::withLocalTimes($shift, $date, $timezone))->only(['id', 'name', 'start', 'end', 'local_start', 'local_end', 'color', 'source', 'off', 'rotation'])->all() : null,
             'late_by_minutes' => $lateBy,
             'left_early_by_minutes' => $earlyBy,
             'tags' => array_values(array_filter([$lateBy > 0 ? self::LATE : null, $earlyBy > 0 ? self::LEFT_EARLY : null])),
@@ -177,9 +191,9 @@ class AttendanceDays
     /**
      * Minutes late (a clock-in after the shift start plus the grace period; counted from the
      * shift start) and minutes left early (the last clock-out before the shift end).
-     * A shift whose end is not after its start runs past midnight.
+     * A shift whose end is not after its start runs past midnight; see WorkShift::window() for daylight saving.
      *
-     * @param  array{start: string, end: string, late_grace_minutes: int}|null  $shift
+     * @param  array{start: string, end: string, late_grace_minutes: int, follows_daylight_saving?: bool}|null  $shift
      * @param  Collection<int, AttendanceRecord>  $records
      * @return array{0: int, 1: int}
      */
@@ -189,23 +203,34 @@ class AttendanceDays
             return [0, 0];
         }
 
-        $start = Carbon::createFromFormat('Y-m-d H:i', "{$date} {$shift['start']}", $timezone)->seconds(0);
-        $end = Carbon::createFromFormat('Y-m-d H:i', "{$date} {$shift['end']}", $timezone)->seconds(0);
-        if ($end->lessThanOrEqualTo($start)) {
-            $end->addDay();
-        }
+        [$start, $end] = WorkShift::window($shift, $date, $timezone);
 
         $firstIn = $records->min('clock_in_at');
         $late = $firstIn !== null && $firstIn->greaterThan($start) ? (int) floor($start->diffInSeconds($firstIn) / 60) : 0;
-        $late = $late > $shift['late_grace_minutes'] ? $late : 0;
+        $late = $late > ($shift['late_grace_minutes'] ?? 0) ? $late : 0;
 
         $early = 0;
         if ($records->every(fn (AttendanceRecord $record): bool => ! $record->isOpen())) {
             $lastOut = $records->max('clock_out_at');
             $early = $lastOut->lessThan($end) ? (int) ceil($lastOut->diffInSeconds($end) / 60) : 0;
+            $early = $early > ($shift['early_leave_grace_minutes'] ?? 0) ? $early : 0;
         }
 
         return [$late, $early];
+    }
+
+    /**
+     * The daily working hours that applied on a date (job history), so a change of hours never
+     * changes how earlier days were judged.
+     *
+     * @param  Collection<int, EmployeeJobHistory>  $jobs
+     */
+    private static function hoursOn(Employee $employee, Collection $jobs, string $date): float
+    {
+        $row = $jobs->first(fn (EmployeeJobHistory $job): bool => $job->valid_from->toDateString() <= $date
+            && ($job->valid_to === null || $job->valid_to->toDateString() > $date));
+
+        return $row !== null && $row->working_hours_per_day !== null ? (float) $row->working_hours_per_day : $employee->workingHoursPerDay();
     }
 
     /**

@@ -10,8 +10,11 @@ function nowIn(timezone: string) {
 
 /** Whether "now" is before the end of the shift (a shift ending before it starts runs past midnight). */
 function beforeShiftEnd(shift: NonNullable<WorkShift>, timezone: string) {
+  const start = shift.local_start ?? shift.start;
+  const end = shift.local_end ?? shift.end;
+  if (shift.off || !start || !end) return false;
   const now = nowIn(timezone);
-  return shift.end > shift.start ? now < shift.end : now < shift.end || now >= shift.start;
+  return end > start ? now < end : now < end || now >= start;
 }
 
 /**
@@ -43,7 +46,7 @@ export function ClockOutConfirm({ workedMinutes, expectedMinutes, shift, timezon
         {(short || early) && (
           <div className="callout amber" role="alert">
             {short && <div>You are <strong>{hours(expectedMinutes - workedMinutes)}</strong> short, so today will be marked <strong>short</strong>{multipleAllowed ? " unless you clock in again and make up the time" : ""}.</div>}
-            {early && shift && <div>Your shift ends at <strong>{shift.end}</strong>, so you will be marked as <strong>leaving early</strong>.</div>}
+            {early && shift && <div>Your shift ends at <strong>{shift.local_end ?? shift.end}</strong>, so you will be marked as <strong>leaving early</strong>.</div>}
           </div>
         )}
         <p className="muted" style={{ margin: 0 }}>{multipleAllowed ? "You can clock in again later today if you come back." : "Once you clock out you cannot clock in again today. If you clock out by mistake, ask for a correction from My attendance."}</p>

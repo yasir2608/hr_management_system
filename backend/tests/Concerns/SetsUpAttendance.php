@@ -6,6 +6,7 @@ use App\Models\CompanyPreference;
 use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\User;
+use App\Models\WorkShift;
 
 /**
  * Attendance switched on, company in London, an employee with an account and a manager.
@@ -18,6 +19,19 @@ trait SetsUpAttendance
     protected User $workerUser;
 
     protected User $workerManager;
+
+    /**
+     * A shift with its rules since always (call inside asCompany()).
+     *
+     * @param  array<string, mixed>  $rules  break_minutes, early_leave_grace_minutes, follows_daylight_saving...
+     */
+    protected function makeShift(string $name, string $start, string $end, int $grace = 0, bool $default = false, array $rules = []): WorkShift
+    {
+        $shift = WorkShift::query()->create(['name' => $name, 'is_default' => $default]);
+        $shift->setRules(['start_time' => $start, 'end_time' => $end, 'late_grace_minutes' => $grace, 'break_minutes' => 0, 'early_leave_grace_minutes' => 0, 'follows_daylight_saving' => true, ...$rules], null);
+
+        return $shift;
+    }
 
     protected function setUpAttendance(bool $enabled = true): void
     {

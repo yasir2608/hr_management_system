@@ -440,3 +440,26 @@ textarea.input{min-height:80px;resize:vertical}
 .themetoggle svg{width:18px;height:18px;display:block}
 .staff .themetoggle{width:33px;height:33px}
 .staff .themetoggle svg{width:16px;height:16px}
+
+/* Shifts: chips, the schedule grid and the rotation bar */
+.shift-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 8px;border-radius:6px;font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--chip) 14%,transparent);color:var(--ink);border-left:3px solid var(--chip)}
+.shift-chip strong{font-weight:650}
+.shift-chip span{color:var(--muted)}
+.shift-chip.changed{outline:1px dashed var(--chip);outline-offset:-1px}
+.shift-chip.off{background:var(--surface-3,#edf2f8);color:var(--muted);border-left:3px solid var(--line)}
+.shift-chip.none{background:transparent;color:var(--faint,#9aa6b8);border:1px dashed var(--line);border-left-width:1px}
+.schedule-wrap{overflow-x:auto}
+.schedule-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+.schedule-grid th,.schedule-grid td{padding:6px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle}
+.schedule-grid th.day{min-width:78px;font-weight:600;color:var(--muted)}
+.schedule-grid th.day.weekend,.schedule-grid td.weekend{background:color-mix(in srgb,var(--line-soft) 45%,transparent)}
+.schedule-grid th.day.today{color:var(--blue)}
+.schedule-grid td.person{position:sticky;left:0;background:var(--white);min-width:190px;z-index:1}
+.schedule-grid td.gap .shift-chip.none{border-color:var(--amber);color:var(--amber)}
+.rotation-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:120px;background:var(--line-soft)}
+.rotation-bar i{display:block;height:100%}
+.chain-steps{display:flex;flex-direction:column;gap:8px}
+.chain-step{display:flex;gap:8px;align-items:center}
+.chain-step .num{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--blue);font-size:11px;font-weight:700;flex:none}
+.preset-row{display:flex;flex-wrap:wrap;gap:6px}
+.preset-row .btn.on{border-color:var(--blue);color:var(--blue);background:var(--soft)}

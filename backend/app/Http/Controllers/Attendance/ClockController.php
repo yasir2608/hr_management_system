@@ -28,7 +28,7 @@ class ClockController extends Controller
         $message = 'Clocked in at '.$record->localClockIn()->format('H:i').' ('.$record->clock_in_timezone.').';
 
         if ($status['today']['late_by_minutes'] > 0) {
-            $message .= ' Marked late: '.self::duration($status['today']['late_by_minutes'])." after the {$status['shift']['start']} shift start.";
+            $message .= ' Marked late: '.self::duration($status['today']['late_by_minutes'])." after the {$status['shift']['local_start']} shift start.";
         }
 
         return response()->json([...$status, 'message' => $message], 201);
@@ -52,7 +52,7 @@ class ClockController extends Controller
         }
 
         if ($status['today']['left_early_by_minutes'] > 0) {
-            $message .= " Marked as leaving early: the shift ends at {$status['shift']['end']}.";
+            $message .= " Marked as leaving early: the shift ends at {$status['shift']['local_end']}.";
         }
 
         return response()->json([...$status, 'message' => $message]);

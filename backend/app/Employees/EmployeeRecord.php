@@ -2,13 +2,16 @@
 
 namespace App\Employees;
 
+use App\Approvals\ApprovalEngine;
 use App\Models\Employee;
 use App\Models\EmployeeCompensation;
 use App\Models\EmployeeJobHistory;
 use App\Models\EmployeeLocationHistory;
 use App\Models\EmployeeManagerHistory;
 use App\Models\EmployeeStatusHistory;
+use App\Models\ShiftChangeRequest;
 use App\Models\User;
+use App\Models\WorkingHoursChangeRequest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -205,7 +208,46 @@ class EmployeeRecord
     private function applyIfInForce(Employee $employee, string $effectiveFrom, array $columns): void
     {
         if ($columns !== [] && $effectiveFrom <= now()->toDateString()) {
-            $employee->forceFill($columns)->save();
+            self::applyCurrent($employee, $columns);
+        }
+    }
+
+    /**
+     * Writes values now in force to the employee's current_* columns and follows up:
+     * - a new manager takes over waiting manager approval steps;
+     * - someone who has left has their open shift and working-hours requests cancelled.
+     *
+     * @param  array<string, mixed>  $columns
+     */
+    public static function applyCurrent(Employee $employee, array $columns): void
+    {
+        $managerBefore = $employee->current_manager_id;
+        $employee->forceFill($columns)->save();
+
+        if (array_key_exists('current_manager_id', $columns) && $managerBefore !== $employee->current_manager_id) {
+            app(ApprovalEngine::class)->followManagerChange($employee->unsetRelation('manager'));
+        }
+
+        if (($columns['current_status'] ?? null) === Employee::STATUS_ENDED) {
+            self::cancelOpenRequests($employee);
+        }
+    }
+
+    private static function cancelOpenRequests(Employee $employee): void
+    {
+        $engine = app(ApprovalEngine::class);
+        $open = [
+            ...ShiftChangeRequest::query()->with('approval')->where('employee_id', $employee->id)->whereIn('status', ShiftChangeRequest::OPEN_STATUSES)->get(),
+            ...WorkingHoursChangeRequest::query()->with('approval')->where('employee_id', $employee->id)->whereIn('status', WorkingHoursChangeRequest::OPEN_STATUSES)->get(),
+        ];
+
+        foreach ($open as $request) {
+            $actor = auth()->user() ?? $request->requester;
+            if ($request->approval !== null && $request->approval->isOpen() && $actor !== null) {
+                $engine->cancel($request->approval, $actor, "{$employee->fullName()} has left the company.");
+            } else {
+                $request->forceFill(['status' => 'cancelled', 'decided_at' => now()])->save();
+            }
         }
     }
 }

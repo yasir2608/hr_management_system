@@ -33,6 +33,7 @@ export type Day = {
   left_early_by_minutes: number;
   tags: DayTag[];
   shifts: Shift[];
+  shift?: WorkShift;
 };
 
 export type MonthSummary = {
@@ -48,7 +49,31 @@ export type MonthSummary = {
   left_early_days: number;
 };
 
-export type WorkShift = { start: string; end: string; late_grace_minutes: number } | null;
+/** The shift for a day (see the API's ShiftSchedule). local_start/local_end are the real local times that day. */
+export type DayShift = {
+  id: string | null;
+  name: string;
+  start?: string;
+  end?: string;
+  local_start?: string;
+  local_end?: string;
+  color?: string | null;
+  source?: "default" | "assigned" | "rotation" | "request";
+  off?: boolean;
+  rotation?: string;
+  late_grace_minutes?: number;
+  working_minutes?: number;
+  follows_daylight_saving?: boolean;
+};
+
+export type WorkShift = DayShift | null;
+
+/** "Morning 06:00–14:00", or "Day off". */
+export function shiftLabel(shift: WorkShift | undefined) {
+  if (!shift) return "No shift";
+  if (shift.off) return "Day off";
+  return `${shift.name} ${shift.local_start ?? shift.start}–${shift.local_end ?? shift.end}`;
+}
 
 export function hours(minutes: number) {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;

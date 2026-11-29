@@ -22,29 +22,32 @@ class WorkShiftAndHolidaysTest extends TestCase
         $this->setUpLeave();
     }
 
-    public function test_hr_sets_the_work_shift_and_late_grace_period(): void
+    public function test_hr_adds_a_shift_that_becomes_the_default_for_everyone(): void
     {
         $hr = $this->memberWithRole(Role::HR_ADMIN);
 
-        $this->inCompany($hr)->putJson('/api/attendance/settings', ['shift_start_time' => '09:00', 'shift_end_time' => '17:30', 'late_grace_minutes' => 15])
-            ->assertOk()
-            ->assertJsonPath('shift_start_time', '09:00')
-            ->assertJsonPath('shift_end_time', '17:30')
-            ->assertJsonPath('late_grace_minutes', 15);
+        $this->inCompany($hr)->postJson('/api/attendance/shifts', ['name' => 'Day', 'start_time' => '09:00', 'end_time' => '17:30', 'late_grace_minutes' => 15])
+            ->assertCreated()
+            ->assertJsonPath('is_default', true)
+            ->assertJsonPath('follows_daylight_saving', true);
 
         $this->inCompany($this->employeeUser)->getJson('/api/me/clock')
-            ->assertJsonPath('shift', ['start' => '09:00', 'end' => '17:30', 'late_grace_minutes' => 15]);
+            ->assertJsonPath('shift.name', 'Day')
+            ->assertJsonPath('shift.start', '09:00')
+            ->assertJsonPath('shift.end', '17:30')
+            ->assertJsonPath('shift.late_grace_minutes', 15)
+            ->assertJsonPath('shift.source', 'default');
     }
 
-    public function test_the_shift_needs_both_times_and_employees_cannot_change_it(): void
+    public function test_a_shift_needs_different_times_and_employees_cannot_add_one(): void
     {
-        $this->inCompany()->putJson('/api/attendance/settings', ['shift_start_time' => '09:00', 'late_grace_minutes' => 5])
-            ->assertJsonValidationErrors(['shift_end_time' => 'Enter when the shift ends, or clear both times.']);
-        $this->inCompany()->putJson('/api/attendance/settings', ['late_grace_minutes' => 500])->assertJsonValidationErrors('late_grace_minutes');
-        $this->inCompany()->putJson('/api/attendance/settings', ['shift_start_time' => null, 'shift_end_time' => null, 'late_grace_minutes' => 0])
-            ->assertOk()->assertJsonPath('shift_start_time', null);
+        $this->inCompany()->postJson('/api/attendance/shifts', ['name' => 'Odd', 'start_time' => '09:00', 'end_time' => '09:00', 'late_grace_minutes' => 5])
+            ->assertJsonValidationErrors(['end_time' => 'The shift must end at a different time from when it starts.']);
+        $this->inCompany()->postJson('/api/attendance/shifts', ['name' => 'Odd', 'start_time' => '09:00', 'end_time' => '17:00', 'late_grace_minutes' => 500])
+            ->assertJsonValidationErrors('late_grace_minutes');
 
-        $this->inCompany($this->employeeUser)->putJson('/api/attendance/settings', ['late_grace_minutes' => 60])->assertForbidden();
+        $this->inCompany($this->employeeUser)->postJson('/api/attendance/shifts', ['name' => 'Mine', 'start_time' => '09:00', 'end_time' => '17:00', 'late_grace_minutes' => 0])->assertForbidden();
+        $this->inCompany($this->employeeUser)->putJson('/api/attendance/settings', ['allow_multiple_clock_ins' => true])->assertForbidden();
     }
 
     public function test_holidays_are_added_once_and_skipped_when_counting_leave(): void

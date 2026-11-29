@@ -42,6 +42,7 @@ return [
         'attendance' => [
             'attendance.view' => ['View attendance records', false],
             'attendance.manage' => ['Manage attendance settings and records', false],
+            'attendance.shifts.manage' => ['Manage shift schedules', false],
             'attendance.corrections.approve' => ['Approve or decline attendance corrections', false],
         ],
         'contractors' => [

@@ -36,6 +36,8 @@ class ApprovalInboxController extends Controller
     public const TYPE_LABELS = [
         'leave_request' => 'Leave',
         'attendance_correction' => 'Attendance correction',
+        'shift_change' => 'Shift change',
+        'working_hours_change' => 'Working hours change',
         'payroll_run' => 'Payroll approval',
         'contractor_invoice' => 'Contractor invoice',
     ];
@@ -168,6 +170,18 @@ class ApprovalInboxController extends Controller
             ->map(fn (ContractorInvoice $invoice): array => $this->invoiceItem($invoice));
     }
 
+    /** @var list<string>|null */
+    private ?array $activeMembers = null;
+
+    /**
+     * @return list<string> user ids of the company's active members
+     */
+    private function activeMembers(): array
+    {
+        return $this->activeMembers ??= CompanyUser::query()->where('company_id', app(CurrentCompany::class)->id())
+            ->where('status', CompanyUser::STATUS_ACTIVE)->pluck('user_id')->all();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -192,6 +206,8 @@ class ApprovalInboxController extends Controller
             'due_date' => null,
             'status' => $approval->status,
             'approver' => $current?->approver?->name ?? ($current?->approver_role ? 'Any '.str_replace('_', ' ', $current->approver_role) : null),
+            // The person this step waits on no longer has access: an approvals administrator should reassign it.
+            'approver_inactive' => $approval->isOpen() && $current?->approver_user_id !== null && ! in_array($current->approver_user_id, $this->activeMembers(), true),
             'step' => $approval->steps->count() > 1 ? "Step {$approval->current_step} of {$approval->steps->count()}" : null,
             'action' => match (true) {
                 $answerNeeded => 'Answer the approver’s question',
