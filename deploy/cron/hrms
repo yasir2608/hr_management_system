@@ -1,0 +1,9 @@
+# M.Y HRMS scheduled tasks. Install as /etc/cron.d/hrms (owned by root, mode 644).
+# Lines in /etc/cron.d name the user to run as.
+
+# Laravel scheduler, every minute. It runs the daily jobs in routes/console.php:
+#   00:15 employees:apply-scheduled-changes, 02:30 employees:purge-expired-data, 08:00 notifications:remind
+* * * * * www-data cd /var/www/hrms/backend && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+
+# Nightly backup of the database and uploaded files at 01:30 (see deploy/backup.sh).
+30 1 * * * root /var/www/hrms/deploy/backup.sh >> /var/log/hrms/backup.log 2>&1
