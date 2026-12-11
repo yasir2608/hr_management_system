@@ -13,8 +13,8 @@ use Database\Seeders\MultiCompany\SeedContext;
  * Covers: three-shift weekly rotation and a fixed night shift, clock-in limited to the company
  * network, unpaid days when leave runs past the balance, casual and Hajj leave, maternity leave
  * (employee on leave), an employee who left, a new starter onboarding with a pending invitation,
- * a future-dated promotion, Pakistani payroll approved for May and June 2026 (the 2026–27 tax
- * rules are not loaded yet, so newer periods are blocked), an IBFT bank file, contractors.
+ * a future-dated promotion, Pakistani payroll for the latest months (2026–27 periods carry a
+ * warning that the tax figures are not confirmed), an IBFT bank file, contractors.
  */
 final class IndusLoomTextiles
 {

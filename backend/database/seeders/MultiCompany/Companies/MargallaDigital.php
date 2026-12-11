@@ -12,7 +12,7 @@ use Database\Seeders\MultiCompany\SeedContext;
  * Covers: a "US overlap" shift ending after midnight, remote and hybrid staff, a sabbatical
  * (on leave, then back), a resignation that removed access, paternity and casual leave, an
  * outside payroll consultant (also a member of Meridian Bridge), the balance rule that blocks
- * over-long leave, a June 2026 payroll run only (later periods need the 2026–27 tax rules),
+ * over-long leave, one approved payroll run (last month's),
  * contractors invoicing in AED and USD.
  */
 final class MargallaDigital

@@ -7,6 +7,7 @@ use App\Payroll\Calculation\PayContext;
 use App\Payroll\Calculation\RulesResult;
 use App\Payroll\Rules\UnitedStates2025;
 use App\Payroll\Rules\UnitedStates2026;
+use App\Payroll\Rules\UnitedStates2027;
 use App\Payroll\TaxYear;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,6 +96,18 @@ class UnitedStatesRulesTest extends TestCase
     {
         // 52,000 − 15,750 = 36,250: 10% of 11,925 + 12% of 24,325 = 4,111.50 ÷ 26 = 158.13.
         $this->assertSame('158.13', self::amounts($this->rules(2000, year2025: true)->employee)['federal_income_tax']);
+    }
+
+    public function test_2027_carries_the_2026_figures_and_flags_every_line_for_review(): void
+    {
+        $context = new PayContext('US', 'USD', 'biweekly', 26, CarbonImmutable::parse('2027-03-01'), CarbonImmutable::parse('2027-03-14'), CarbonImmutable::parse('2027-03-19'),
+            200_000, 200_000, 200_000, ['ssn' => '123-45-6789', 'filing_status' => 'single', 'work_state' => 'TX'], ['suta_rate' => '3.4'], 0);
+        $result = (new UnitedStates2027)->calculate($context);
+
+        $this->assertSame('US-2027', (new UnitedStates2027)->version());
+        // Same as the 2026 paycheck above.
+        $this->assertSame(['federal_income_tax' => '156.15', 'social_security' => '124.00', 'medicare' => '29.00'], self::amounts($result->employee));
+        $this->assertContains('US 2027 tax figures are not confirmed yet; the 2026 brackets, standard deduction and wage bases were used. Check before approving.', $result->warnings);
     }
 
     public function test_tax_years_start_by_country(): void

@@ -1,10 +1,12 @@
 <?php
 
 use App\Payroll\Rules\Pakistan2025;
+use App\Payroll\Rules\Pakistan2026;
 use App\Payroll\Rules\UnitedKingdom2025;
 use App\Payroll\Rules\UnitedKingdom2026;
 use App\Payroll\Rules\UnitedStates2025;
 use App\Payroll\Rules\UnitedStates2026;
+use App\Payroll\Rules\UnitedStates2027;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,6 +31,7 @@ return [
         // Tax year 1 July to 30 June.
         'PK' => [
             ['class' => Pakistan2025::class, 'from' => '2025-07-01', 'to' => '2026-06-30'],
+            ['class' => Pakistan2026::class, 'from' => '2026-07-01', 'to' => '2027-06-30'],
         ],
         // Tax year 6 April to 5 April.
         'GB' => [
@@ -39,6 +42,7 @@ return [
         'US' => [
             ['class' => UnitedStates2025::class, 'from' => '2025-01-01', 'to' => '2025-12-31'],
             ['class' => UnitedStates2026::class, 'from' => '2026-01-01', 'to' => '2026-12-31'],
+            ['class' => UnitedStates2027::class, 'from' => '2027-01-01', 'to' => '2027-12-31'],
         ],
     ],
 ];

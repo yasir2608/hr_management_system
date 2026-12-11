@@ -34,8 +34,8 @@ use Database\Seeders\MultiCompany\SeedContext;
  *
  * Uses the same builders as the ten demo companies (MultiCompany/*), through a SeedContext made from the rows
  * DemoSeeder created. Each part is skipped when it already exists, so DemoSeeder stays safe to run again.
- * The US is deliberately left without payroll set-up and Pakistan without runs (its 2026-27 rules are not loaded),
- * so the demo also shows those warnings.
+ * The US is deliberately left without payroll set-up and Pakistan without runs (its only employee is still
+ * onboarding), so the demo also shows those warnings.
  *
  * Must run inside Northstar's company context.
  */

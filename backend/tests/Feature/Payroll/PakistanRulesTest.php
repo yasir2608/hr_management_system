@@ -92,7 +92,7 @@ class PakistanRulesTest extends TestCase
         $this->assertSame([], $results['blocking']);
     }
 
-    public function test_a_period_after_the_2025_26_tax_year_is_blocked_not_calculated_with_its_rates(): void
+    public function test_2026_27_periods_use_the_carried_over_figures_and_are_flagged_for_review(): void
     {
         $this->travelTo('2026-08-10 09:00:00');
         $this->setUpCompany();
@@ -100,6 +100,22 @@ class PakistanRulesTest extends TestCase
         $this->payrollEmployee($group, 'Oliver Khan', pay: ['amount' => 1_200_000, 'currency' => 'PKR']);
 
         $id = $this->inCompany()->postJson('/api/payroll/runs', ['group_id' => $group->id, 'period_start' => '2026-07-01'])->json('id');
+        $results = $this->inCompany()->postJson("/api/payroll/runs/{$id}/calculate")->assertOk()->json('lines.0.results');
+
+        // Same amounts as 2025-26, under the 2026-27 version, with a warning to check the figures.
+        $this->assertSame(['100000.00', '900.00', '99100.00', '2000.00', 'PK-2026-27'], [$results['gross_pay'], $results['employee_deductions'], $results['net_pay'], $results['employer_costs'], $results['rules_version']]);
+        $this->assertSame([], $results['blocking']);
+        $this->assertContains('Pakistan 2026-27 tax figures are not confirmed yet; the 2025-26 slabs and rates were used. Check before approving.', $results['warnings']);
+    }
+
+    public function test_a_period_after_the_last_loaded_tax_year_is_blocked_not_calculated_with_older_rates(): void
+    {
+        $this->travelTo('2027-08-10 09:00:00');
+        $this->setUpCompany();
+        $group = $this->payrollGroup('PK', 'Pakistan monthly', ['employer_details' => [...self::EMPLOYER_DETAILS['PK'], 'social_security_number' => 'PESSI-1']]);
+        $this->payrollEmployee($group, 'Oliver Khan', pay: ['amount' => 1_200_000, 'currency' => 'PKR']);
+
+        $id = $this->inCompany()->postJson('/api/payroll/runs', ['group_id' => $group->id, 'period_start' => '2027-07-01'])->json('id');
         $results = $this->inCompany()->postJson("/api/payroll/runs/{$id}/calculate")->assertOk()->json('lines.0.results');
 
         $this->assertSame(['No Pakistan tax rules cover this pay period, so taxes and contributions were not calculated.'], $results['blocking']);

@@ -10,8 +10,8 @@ use Database\Seeders\MultiCompany\SeedContext;
  * teams in London and Lahore. America/New_York, Europe/London and Asia/Karachi; USD, GBP and
  * PKR; Monday to Friday.
  *
- * Covers: three payroll countries and groups (US and UK runs current; Pakistan runs only up to
- * June 2026), leave policies per country of employment, leave beyond the balance sent to HR as
+ * Covers: three payroll countries and groups with current runs (Pakistan's 2026–27 periods flag
+ * unconfirmed tax figures for review), leave policies per country of employment, leave beyond the balance sent to HR as
  * an exception, two outside payroll administrators who also belong to other companies (company
  * picker), paternity leave, a late shift for US client cover from Lahore, holidays for three
  * countries by location.
