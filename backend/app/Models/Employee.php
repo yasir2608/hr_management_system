@@ -62,7 +62,8 @@ class Employee extends Model
      */
     protected function casts(): array
     {
-        return ['date_of_birth' => 'date:Y-m-d', 'start_date' => 'date:Y-m-d', 'end_date' => 'date:Y-m-d', 'current_working_hours_per_day' => 'decimal:2'];
+        return ['date_of_birth' => 'date:Y-m-d', 'start_date' => 'date:Y-m-d', 'end_date' => 'date:Y-m-d', 'current_working_hours_per_day' => 'decimal:2',
+            'hr_data_purged_at' => 'datetime', 'payroll_data_purged_at' => 'datetime'];
     }
 
     /**
