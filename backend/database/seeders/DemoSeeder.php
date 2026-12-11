@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Models\WorkShift;
 use App\Onboarding\DefaultTemplate;
 use App\Tenancy\CurrentCompany;
+use Database\Seeders\MultiCompany\SeedContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -83,6 +84,16 @@ class DemoSeeder extends Seeder
         $this->user('ops@myhrms.example', 'Omar Siddiqui')->forceFill(['platform_role' => 'ops', 'can_manage_billing' => true])->save();
 
         app(CurrentCompany::class)->runAs($northstar, fn () => $this->northstarPeople());
+
+        // Payroll runs, contractors, leave and recent attendance. Approvals send emails; keep them out of the mail log.
+        $mailer = config('mail.default');
+        config(['mail.default' => 'array']);
+        try {
+            app(CurrentCompany::class)->runAs($northstar, fn () => app(NorthstarActivity::class)->seed($northstar));
+        } finally {
+            config(['mail.default' => $mailer]);
+            SeedContext::actingAs(null, fn () => null);
+        }
     }
 
     /**

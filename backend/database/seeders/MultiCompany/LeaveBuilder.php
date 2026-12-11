@@ -55,8 +55,18 @@ final class LeaveBuilder
         $this->policies($context, $leave['policies']);
         $this->adjustments($context, $leave['adjustments'] ?? []);
 
-        foreach ($leave['requests'] ?? [] as $request) {
-            $this->request($context, $request);
+        $this->requests($context, $leave['requests'] ?? []);
+    }
+
+    /**
+     * Leave requests only, for a company whose leave types and policies already exist ($context->leaveTypes filled).
+     *
+     * @param  list<array<int, mixed>>  $rows
+     */
+    public function requests(SeedContext $context, array $rows): void
+    {
+        foreach ($rows as $row) {
+            $this->request($context, $row);
         }
     }
 
