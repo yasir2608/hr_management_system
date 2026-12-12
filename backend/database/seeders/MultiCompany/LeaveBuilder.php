@@ -3,8 +3,10 @@
 namespace Database\Seeders\MultiCompany;
 
 use App\Leave\BalanceCalculator;
+use App\Leave\PolicyResolver;
 use App\Leave\SubmitLeaveRequest;
 use App\Models\CompanyHoliday;
+use App\Models\Employee;
 use App\Models\LeaveBalanceAdjustment;
 use App\Models\LeavePolicy;
 use App\Models\LeaveRequest;
@@ -26,6 +28,7 @@ final class LeaveBuilder
         private readonly SubmitLeaveRequest $submit,
         private readonly ApprovalOutcomes $outcomes,
         private readonly BalanceCalculator $balances,
+        private readonly PolicyResolver $policies,
     ) {}
 
     public function build(SeedContext $context): void
@@ -134,6 +137,8 @@ final class LeaveBuilder
             ? $context->hr()
             : $context->userOf($number);
 
+        $this->carryOverIfNeeded($context, $employee, $type, $start, (float) $days);
+
         $request = SeedContext::actingAs($requester, fn (): LeaveRequest => $this->submit->handle($employee, [
             'leave_type_id' => $type->id,
             'start_date' => $start,
@@ -151,5 +156,39 @@ final class LeaveBuilder
         if ($request->approval !== null) {
             $this->outcomes->settle($context, $request->approval, $outcome, $extra['comment'] ?? null);
         }
+    }
+
+    /**
+     * Records the year-end carry-over HR would already have made when a request falls early in a leave year whose
+     * balance has barely built up (monthly accrual), so seeding works on any date, including late December and early
+     * January. Only when the balance would otherwise be short, and once per employee, type and leave year: unused days
+     * from the previous leave year, capped at the policy's carry-over limit.
+     */
+    private function carryOverIfNeeded(SeedContext $context, Employee $employee, LeaveType $type, string $start, float $days): void
+    {
+        if (! $type->uses_balance || $this->balances->balance($employee, $type, $start)['available'] >= $days) {
+            return;
+        }
+
+        $yearStart = $this->balances->leaveYear($start)['start'];
+        $exists = LeaveBalanceAdjustment::query()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)
+            ->whereDate('leave_year_start', $yearStart->toDateString())->where('kind', 'carry_over')->exists();
+        $previousYearEnd = $yearStart->copy()->subDay()->toDateString();
+        $limit = (float) ($this->policies->for($employee, $type, $previousYearEnd)?->carry_over_days ?? 0);
+
+        if ($exists || $limit <= 0 || $employee->start_date->toDateString() > $previousYearEnd) {
+            return;
+        }
+
+        $unused = max(0.0, $this->balances->balance($employee, $type, $previousYearEnd)['available']);
+        $carried = min($unused, $limit);
+        if ($carried <= 0) {
+            return;
+        }
+
+        LeaveBalanceAdjustment::query()->create([
+            'employee_id' => $employee->id, 'leave_type_id' => $type->id, 'leave_year_start' => $yearStart->toDateString(),
+            'days' => $carried, 'kind' => 'carry_over', 'reason' => 'Carried over from '.$yearStart->copy()->subYear()->year, 'created_by' => $context->hr()->id,
+        ]);
     }
 }
