@@ -11,6 +11,7 @@ use App\Models\CompanySetting;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\OnboardingTask;
+use App\Tenancy\CurrentCompany;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -22,7 +23,7 @@ use Illuminate\Support\Collection;
  */
 class HrDashboard
 {
-    public function __construct(private readonly Access $access, private readonly ApprovalEngine $approvals) {}
+    public function __construct(private readonly Access $access, private readonly ApprovalEngine $approvals, private readonly CurrentCompany $company) {}
 
     /**
      * @return array<string, mixed>
@@ -129,7 +130,9 @@ class HrDashboard
             return [];
         }
 
+        // ActivityLog has no company scope of its own (the staff console reads across companies), so filter here.
         return ActivityLog::query()->with('actor:id,name')
+            ->where('company_id', $this->company->id())
             ->where(fn ($query) => $query->where('action', 'like', 'employee.%')->orWhere('action', 'like', 'onboarding.%')->orWhere('action', 'like', 'leave.%'))
             ->latest('created_at')->limit(6)->get()
             ->map(fn (ActivityLog $entry): array => [

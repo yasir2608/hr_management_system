@@ -3,10 +3,12 @@
 namespace Tests\Feature\Dashboards;
 
 use App\Models\AttendanceRecord;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\OnboardingTask;
 use App\Models\Role;
+use App\Support\Activity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithCompany;
 use Tests\Concerns\SetsUpLeave;
@@ -73,6 +75,17 @@ class HrDashboardTest extends TestCase
         $activity = $this->inCompany()->getJson('/api/dashboard/hr')->json('recent_activity');
         $this->assertNotEmpty($activity);
         $this->assertStringStartsWith('employee.', $activity[0]['action']);
+    }
+
+    public function test_recent_activity_never_shows_another_companys_entries(): void
+    {
+        $other = Company::factory()->create(['name' => 'Rival Ltd']);
+        $this->asCompany(fn () => Activity::record('employee.created', 'Employee Secret Person added'), $other);
+        $this->asCompany(fn () => Activity::record('employee.created', 'Employee Taylor Chen added'));
+
+        $activity = $this->inCompany()->getJson('/api/dashboard/hr')->json('recent_activity');
+
+        $this->assertSame(['Employee Taylor Chen added'], array_column($activity, 'description'));
     }
 
     public function test_employees_without_people_access_cannot_open_it(): void
