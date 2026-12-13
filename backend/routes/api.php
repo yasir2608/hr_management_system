@@ -30,6 +30,7 @@ use App\Http\Controllers\Auth\RegisterCompanyController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Company\CompanyBillingController;
+use App\Http\Controllers\Company\CompanyProductsController;
 use App\Http\Controllers\Company\CompanyProfileController;
 use App\Http\Controllers\Company\CurrentCompanyController;
 use App\Http\Controllers\Company\HolidayController;
@@ -86,6 +87,7 @@ use App\Http\Controllers\Platform\CompanyController as PlatformCompanyController
 use App\Http\Controllers\Platform\CompanyStatusController as PlatformCompanyStatusController;
 use App\Http\Controllers\Platform\HealthController as PlatformHealthController;
 use App\Http\Controllers\Platform\OverviewController as PlatformOverviewController;
+use App\Http\Controllers\Platform\ProductRequestController as PlatformProductRequestController;
 use App\Http\Controllers\Platform\SupportAccessController;
 use App\Http\Controllers\Platform\UserController as PlatformUserController;
 use App\Http\Controllers\Reports\HrReportController;
@@ -134,6 +136,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::delete('/companies/{company}/invoices/{invoice}/payment', [PlatformBillingInvoiceController::class, 'undoPayment'])->whereUlid(['company', 'invoice']);
         Route::post('/billing/access/{user}', [PlatformBillingAccessController::class, 'grant'])->whereUlid('user');
         Route::delete('/billing/access/{user}', [PlatformBillingAccessController::class, 'revoke'])->whereUlid('user');
+        Route::post('/product-requests/{productRequest}/handle', [PlatformProductRequestController::class, 'handle'])->whereUlid('productRequest');
     });
 
     // Staff console: any Short Teams staff role (ops or support) can view.
@@ -152,6 +155,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/billing/invoices', [PlatformBillingInvoiceController::class, 'index']);
         Route::get('/companies/{company}/invoices', [PlatformBillingInvoiceController::class, 'forCompany'])->whereUlid('company');
         Route::get('/companies/{company}/subscriptions', [PlatformBillingController::class, 'subscriptions'])->whereUlid('company');
+        Route::get('/product-requests', [PlatformProductRequestController::class, 'index']);
         Route::get('/companies/directory', [PlatformCompanyController::class, 'index']);
         Route::get('/support-access', [SupportAccessController::class, 'index']);
         Route::post('/support-access', [SupportAccessController::class, 'store'])->middleware('throttle:20,1');
@@ -162,6 +166,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('company')->group(function (): void {
         // The company's own plan and invoices: company administrators only.
         Route::get('/company/billing', [CompanyBillingController::class, 'show'])->middleware('permission:company.settings.manage');
+        // The company's Short products, and requests to add or drop one: company administrators only.
+        Route::middleware('permission:company.settings.manage')->group(function (): void {
+            Route::get('/company/products', [CompanyProductsController::class, 'index']);
+            Route::post('/company/products/{product}/requests', [CompanyProductsController::class, 'storeRequest'])->whereIn('product', Products::OFFERED);
+            Route::post('/company/product-requests/{request}/withdraw', [CompanyProductsController::class, 'withdrawRequest'])->whereUlid('request');
+        });
         // Who may use each product other than Short HR.
         Route::get('/company/products/{product}/access', [ProductAccessController::class, 'index'])
             ->whereIn('product', Products::PER_PERSON)->middleware('permission:users.view,users.manage');
