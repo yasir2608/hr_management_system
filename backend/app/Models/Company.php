@@ -109,6 +109,37 @@ class Company extends Model
     }
 
     /**
+     * Where the company stands with a product on the date, as the Products page and the accounts API for other Short
+     * apps show it. State: active or trial (an agreement is in force), unbilled (in use while its plan is not recorded
+     * yet), upcoming (an agreement starts later) or not_subscribed.
+     *
+     * @return array{in_use: bool, state: string, current: ?CompanySubscription, upcoming: ?CompanySubscription}
+     */
+    public function productStatus(string $product, ?CarbonImmutable $on = null): array
+    {
+        $on ??= CarbonImmutable::today();
+
+        $agreements = $this->subscriptions()->getQuery()->forProduct($product)
+            ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $on->toDateString()))
+            ->orderBy('starts_on')->get();
+        $current = $agreements->first(fn (CompanySubscription $agreement): bool => ! $agreement->starts_on->gt($on));
+        $upcoming = $agreements->first(fn (CompanySubscription $agreement): bool => $agreement->starts_on->gt($on));
+        $inUse = $this->canUse($product, $on);
+
+        return [
+            'in_use' => $inUse,
+            'state' => match (true) {
+                $current !== null => $current->status === 'trial' ? 'trial' : 'active',
+                $inUse => 'unbilled',
+                $upcoming !== null => 'upcoming',
+                default => 'not_subscribed',
+            },
+            'current' => $current,
+            'upcoming' => $upcoming,
+        ];
+    }
+
+    /**
      * Whether an agreement for the product had started by the date.
      */
     public function hasStartedAgreementFor(string $product, ?CarbonImmutable $on = null): bool

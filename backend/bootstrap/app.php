@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateShortApp;
+use App\Http\Middleware\AuthenticateShortAppServer;
 use App\Http\Middleware\EnsureBillingManager;
 use App\Http\Middleware\EnsurePlatformRole;
 use App\Http\Middleware\RequirePermission;
@@ -29,12 +30,19 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => RequirePermission::class,
             'product' => RequireProduct::class,
             'short.app' => AuthenticateShortApp::class,
+            'short.app.server' => AuthenticateShortAppServer::class,
         ]);
 
         // Company-scoped models are resolved by route model binding, so the company must be set first.
         $middleware->prependToPriorityList(
             before: SubstituteBindings::class,
             prepend: ResolveCompany::class,
+        );
+
+        // Other Short apps prove who they are before any company they ask about is looked up.
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: AuthenticateShortAppServer::class,
         );
 
         // A company without the product is turned away before any of its records are looked up.

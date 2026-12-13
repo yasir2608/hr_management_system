@@ -103,6 +103,23 @@ class CompanySubscription extends Model
     }
 
     /**
+     * The agreement as the company's Products page shows it: no internal notes, no record of who entered it.
+     *
+     * @return array<string, mixed>
+     */
+    public function summaryOn(CarbonImmutable $on): array
+    {
+        return [
+            ...$this->only(['plan_name', 'price_basis', 'price', 'discount_percent', 'currency', 'billing_period', 'employee_limit']),
+            'net_price' => $this->netPrice(),
+            'state' => $this->stateOn($on),
+            'starts_on' => $this->starts_on->toDateString(),
+            'ends_on' => $this->ends_on?->toDateString(),
+            'next_period_starts' => $this->nextPeriodStart($on)?->toDateString(),
+        ];
+    }
+
+    /**
      * The start of the next billing period after the date, counted from the start date. NULL once ended.
      */
     public function nextPeriodStart(CarbonImmutable $on): ?CarbonImmutable

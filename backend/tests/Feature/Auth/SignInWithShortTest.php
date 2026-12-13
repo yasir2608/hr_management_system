@@ -39,6 +39,7 @@ class SignInWithShortTest extends TestCase
         }
 
         $this->client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('Short Ticketing', [self::REDIRECT]);
+        $this->client->forceFill(['product' => 'tickets'])->save();
         $this->verifier = Str::random(64);
 
         // Northstar uses Ticketing (it started with it) and Sarah has been given access.

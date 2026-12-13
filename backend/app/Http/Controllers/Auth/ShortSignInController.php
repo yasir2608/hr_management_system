@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CompanyUser;
 use App\Models\ProductAccess;
 use App\Models\User;
-use App\Support\Products;
+use App\Support\ShortAccounts;
 use Http\Discovery\Psr17FactoryDiscovery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -120,17 +120,24 @@ class ShortSignInController extends Controller
 
     /**
      * Who signed in, for the app holding the access token: OpenID Connect style claims, plus the companies where the
-     * person may use Short Ticketing (active membership, active company that has Short Ticketing, access given).
+     * person may use the app's product (active membership, active company that has the product, access given).
      */
     public function userInfo(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $withAccess = ProductAccess::query()->active()->where('product', Products::TICKETS)->pluck('company_user_id');
+        /** @var Client $app */
+        $app = $request->attributes->get('short_app');
+        $product = $app->product;
+        if (! in_array($product, ShortAccounts::APP_PRODUCTS, true)) {
+            $product = null;
+        }
+
+        $withAccess = $product === null ? collect() : ProductAccess::query()->active()->where('product', $product)->pluck('company_user_id');
         $companies = CompanyUser::query()->with('company')
             ->where('user_id', $user->id)->where('status', CompanyUser::STATUS_ACTIVE)->whereIn('id', $withAccess)->get()
-            ->filter(fn (CompanyUser $membership): bool => $membership->company->isActive() && $membership->company->canUse(Products::TICKETS))
+            ->filter(fn (CompanyUser $membership): bool => $membership->company->isActive() && $membership->company->canUse($product))
             ->sortBy(fn (CompanyUser $membership): string => $membership->company->name)
             ->map(fn (CompanyUser $membership): array => [
                 'id' => $membership->company->id,
