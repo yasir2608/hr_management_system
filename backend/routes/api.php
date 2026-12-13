@@ -111,6 +111,10 @@ Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->
 // (or renews them), then reads who signed in with the access token.
 Route::post('/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:30,1');
 Route::get('/oauth/userinfo', [ShortSignInController::class, 'userInfo'])->middleware(['short.app', 'throttle:120,1']);
+// Signing out of an app: its server revokes its tokens, then Short HR's sign-out page ends the shared sign-in and
+// asks where to send the person back.
+Route::post('/oauth/revoke', [ShortSignInController::class, 'revoke'])->middleware('throttle:30,1');
+Route::get('/oauth/sign-out-return', [ShortSignInController::class, 'signOutReturn'])->middleware('throttle:30,1');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/auth/me', [SessionController::class, 'show']);
