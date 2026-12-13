@@ -73,6 +73,7 @@ class RegisterShortApp extends Command
         $this->line('Client ID:     '.$app->getKey());
         $this->line('Client secret: '.$app->plainSecret);
         $this->warn('Put the secret in the app\'s settings now. It is not shown again.');
+        $this->line("To send it change notices, run: php artisan platform:app-notices {$product} <address>");
 
         return self::SUCCESS;
     }

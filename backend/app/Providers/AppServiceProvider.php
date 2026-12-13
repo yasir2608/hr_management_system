@@ -4,14 +4,21 @@ namespace App\Providers;
 
 use App\Access\Access;
 use App\Models\AttendanceCorrection;
+use App\Models\Company;
+use App\Models\CompanySubscription;
+use App\Models\CompanyUser;
 use App\Models\Contractor;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
+use App\Models\ProductAccess;
 use App\Models\ShiftChangeRequest;
+use App\Models\ShortApp;
 use App\Models\User;
 use App\Models\WorkingHoursChangeRequest;
+use App\Support\AppNotices;
 use App\Tenancy\CurrentCompany;
 use Carbon\CarbonInterval;
+use Closure;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         // (session-based authorize screen, client and token management) are not used.
         Passport::ignoreRoutes();
         Passport::$deviceCodeGrantEnabled = false;
+        Passport::useClientModel(ShortApp::class);
     }
 
     /**
@@ -44,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap(['employee' => Employee::class, 'leave_request' => LeaveRequest::class, 'attendance_correction' => AttendanceCorrection::class, 'contractor' => Contractor::class, 'shift_change' => ShiftChangeRequest::class, 'working_hours_change' => WorkingHoursChangeRequest::class]);
 
         // A session ends after a period without use, on top of the absolute expiry.
+        $this->announceChangesToShortApps();
+
         Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid): bool => $isValid
             && ($token->last_used_at === null || $token->last_used_at->gt(now()->subMinutes((int) config('sanctum.idle_timeout')))));
 
@@ -61,5 +71,23 @@ class AppServiceProvider extends ServiceProvider
             'token' => $token,
             'email' => $user->email,
         ]));
+    }
+
+    /**
+     * Tells other Short apps (Short Ticketing) about changes to people and subscriptions. Writing a notice never
+     * blocks the change: a failure is logged.
+     */
+    private function announceChangesToShortApps(): void
+    {
+        $tell = fn (Closure $notice) => rescue(fn () => $notice($this->app->make(AppNotices::class)));
+
+        ProductAccess::created(fn (ProductAccess $access) => $tell(fn (AppNotices $notices) => $notices->accessGiven($access)));
+        ProductAccess::updated(fn (ProductAccess $access) => $tell(fn (AppNotices $notices) => $notices->accessChanged($access)));
+        CompanyUser::updated(fn (CompanyUser $membership) => $tell(fn (AppNotices $notices) => $notices->membershipChanged($membership)));
+        User::updated(fn (User $user) => $tell(fn (AppNotices $notices) => $notices->userChanged($user)));
+        CompanySubscription::created(fn (CompanySubscription $agreement) => $tell(fn (AppNotices $notices) => $notices->agreementChanged($agreement)));
+        CompanySubscription::updated(fn (CompanySubscription $agreement) => $tell(fn (AppNotices $notices) => $notices->agreementChanged($agreement)));
+        Company::created(fn (Company $company) => $tell(fn (AppNotices $notices) => $notices->companyChanged($company)));
+        Company::updated(fn (Company $company) => $tell(fn (AppNotices $notices) => $notices->companyChanged($company)));
     }
 }
