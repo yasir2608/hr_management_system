@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BillingInvoice;
 use App\Models\CompanySubscription;
 use App\Models\Employee;
+use App\Support\Products;
 use App\Tenancy\CurrentCompany;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ class CompanyBillingController extends Controller
         $company = $currentCompany->require();
         $today = CarbonImmutable::today();
 
-        $subscriptions = CompanySubscription::query()->where('company_id', $company->id)
+        $subscriptions = CompanySubscription::query()->where('company_id', $company->id)->forProduct(Products::HR)
             ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today->toDateString()))
             ->orderBy('starts_on')->get();
         $current = $subscriptions->first(fn (CompanySubscription $subscription): bool => ! $subscription->starts_on->gt($today));

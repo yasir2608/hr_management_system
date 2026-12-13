@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
+use App\Support\Products;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A plan Short Teams offers to customers. Platform-wide: not tied to a company.
+ * A plan Short Teams offers to customers for one product (see Products). Platform-wide: not tied to a company.
  */
-#[Fillable(['name', 'description', 'price_basis', 'price', 'currency', 'billing_period', 'is_active'])]
+#[Fillable(['product', 'name', 'description', 'price_basis', 'price', 'currency', 'billing_period', 'is_active'])]
 class BillingPlan extends Model
 {
     use HasUlids;
@@ -18,6 +19,8 @@ class BillingPlan extends Model
     public const BASES = ['flat', 'per_employee'];
 
     public const PERIODS = ['monthly', 'quarterly', 'annual'];
+
+    protected $attributes = ['product' => Products::HR];
 
     /**
      * @return array<string, string>

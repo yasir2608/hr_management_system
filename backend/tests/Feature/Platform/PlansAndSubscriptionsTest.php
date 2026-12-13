@@ -106,6 +106,51 @@ class PlansAndSubscriptionsTest extends TestCase
         $this->assertSame(1, $this->actingAs($this->support)->getJson('/api/platform/billing/plans')->json('data.0.companies'));
     }
 
+    public function test_a_plan_is_for_short_hr_unless_another_product_is_chosen_and_its_product_cannot_change(): void
+    {
+        $hr = $this->plan();
+        $tickets = $this->plan(['name' => 'Tickets team', 'product' => 'tickets']);
+        $this->actingAs($this->ops)->postJson('/api/platform/billing/plans', ['name' => 'Odd', 'product' => 'payroll', 'price_basis' => 'flat', 'price' => 1, 'currency' => 'USD', 'billing_period' => 'monthly'])
+            ->assertJsonValidationErrors('product');
+
+        $this->assertDatabaseHas('billing_plans', ['id' => $hr, 'product' => 'hr']);
+        $this->assertDatabaseHas('billing_plans', ['id' => $tickets, 'product' => 'tickets']);
+        $this->actingAs($this->ops)->getJson('/api/platform/billing/plans')->assertOk()->assertJsonPath('products.tickets', 'Short Ticketing');
+
+        $this->actingAs($this->ops)->putJson("/api/platform/billing/plans/{$tickets}", [
+            'name' => 'Tickets team', 'product' => 'hr', 'price_basis' => 'per_employee', 'price' => 6, 'currency' => 'USD', 'billing_period' => 'monthly',
+        ])->assertJsonValidationErrors('product');
+        $this->actingAs($this->ops)->putJson("/api/platform/billing/plans/{$tickets}", [
+            'name' => 'Tickets team', 'price_basis' => 'per_employee', 'price' => 7, 'currency' => 'USD', 'billing_period' => 'monthly',
+        ])->assertOk()->assertJsonPath('product', 'tickets');
+    }
+
+    public function test_each_product_has_its_own_agreement_and_a_ticketing_agreement_leaves_short_hr_alone(): void
+    {
+        $hrPlan = $this->plan();
+        $ticketsPlan = $this->plan(['name' => 'Tickets team', 'product' => 'tickets', 'price' => 4]);
+        $tickets = $this->subscribe($ticketsPlan, '2026-03-01');
+        // An earlier Short HR start is allowed although a Ticketing agreement starts later: the rule is per product.
+        $hr = $this->subscribe($hrPlan, '2026-01-01');
+
+        $this->assertDatabaseHas('company_subscriptions', ['id' => $hr, 'product' => 'hr', 'ends_on' => null]);
+        $this->assertDatabaseHas('company_subscriptions', ['id' => $tickets, 'product' => 'tickets', 'ends_on' => null]);
+
+        // Within one product the rules stay: nothing before an existing start, and a new agreement ends the old one.
+        $this->actingAs($this->ops)->postJson("/api/platform/companies/{$this->company->id}/subscriptions", ['billing_plan_id' => $ticketsPlan, 'starts_on' => '2026-02-01', 'status' => 'active'])
+            ->assertStatus(422);
+        $this->subscribe($ticketsPlan, '2026-04-01', ['price' => 3]);
+        $this->assertDatabaseHas('company_subscriptions', ['id' => $tickets, 'ends_on' => '2026-03-31']);
+        $this->assertDatabaseHas('company_subscriptions', ['id' => $hr, 'ends_on' => null]);
+
+        // Screens that show the Short HR agreement keep showing it.
+        $this->actingAs($this->support)->getJson("/api/platform/companies/{$this->company->id}/subscriptions")->assertOk()
+            ->assertJsonPath('current.id', $hr)->assertJsonPath('current.product', 'hr')->assertJsonCount(3, 'history');
+        $overview = $this->actingAs($this->support)->getJson('/api/platform/billing')->assertOk()->json();
+        $this->assertSame($hr, collect($overview['companies'])->firstWhere('name', 'Northstar Studio')['subscription']['id']);
+        $this->inCompany()->getJson('/api/company/billing')->assertOk()->assertJsonPath('current.plan_name', 'Growth');
+    }
+
     public function test_only_ops_change_billing_and_company_users_cannot_reach_it(): void
     {
         $plan = $this->plan();
