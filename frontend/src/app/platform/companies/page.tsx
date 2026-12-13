@@ -6,10 +6,11 @@ import { Badge, Banner, EmptyState, Field, formatDate, Modal, PageHead, Panel, T
 import { useAuth } from "@/lib/auth";
 import { api, ApiError } from "@/lib/api";
 import { COUNTRIES, countryName } from "@/lib/countries";
+import { PRODUCT_LABELS } from "@/components/platform/Billing";
 
-type CompanyRow = { id: string; name: string; country_code: string; status: string; member_count: number; employee_count: number; last_activity_at: string | null; created_at: string };
+type CompanyRow = { id: string; name: string; country_code: string; status: string; products: string[]; member_count: number; employee_count: number; last_activity_at: string | null; created_at: string };
 
-const blank = { company: { name: "", legal_name: "", country_code: "", contact_email: "" }, admin: { name: "", email: "" } };
+const blank = { company: { name: "", legal_name: "", country_code: "", contact_email: "", started_with: "hr" }, admin: { name: "", email: "" } };
 
 export default function PlatformCompaniesPage() {
   const { user } = useAuth();
@@ -65,12 +66,13 @@ export default function PlatformCompaniesPage() {
         {companies && companies.length === 0 ? (
           <EmptyState title="No companies found" />
         ) : (
-          <Table headers={["Company", "Country", "Active users", "Employees", "Last activity", "Status", "Created"]}>
+          <Table headers={["Company", "Country", "Products", "Active users", "Employees", "Last activity", "Status", "Created"]}>
             {!companies && <SkeletonRows rows={6} cols={7} />}
             {companies?.map((company) => (
               <tr key={company.id}>
                 <td><Link href={`/companies/${company.id}`}><strong>{company.name}</strong></Link></td>
                 <td>{countryName(company.country_code)}</td>
+                <td>{company.products.map((product) => PRODUCT_LABELS[product] ?? product).join(", ") || <span className="tiny">None active</span>}</td>
                 <td>{company.member_count}</td>
                 <td>{company.employee_count}</td>
                 <td>{company.last_activity_at ? formatDate(company.last_activity_at) : "—"}</td>
@@ -101,6 +103,12 @@ export default function PlatformCompaniesPage() {
               <select value={form.company.country_code} onChange={(event) => setForm({ ...form, company: { ...form.company, country_code: event.target.value } })}>
                 <option value="">Choose</option>
                 {COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Starts with" required error={fieldError("company.started_with")} hint="The product the company signed up for. It can use it until its plan is recorded.">
+              <select value={form.company.started_with} onChange={(event) => setForm({ ...form, company: { ...form.company, started_with: event.target.value } })}>
+                <option value="hr">Short HR</option>
+                <option value="tickets">Short Ticketing</option>
               </select>
             </Field>
             <Field label="Primary administrator name" required error={fieldError("admin.name")}>

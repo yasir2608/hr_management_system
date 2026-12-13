@@ -8,11 +8,17 @@ import { useAuth } from "@/lib/auth";
 import type { CompanyChoice } from "@/lib/types";
 
 const countryNames: Record<string, string> = { PK: "Pakistan", GB: "United Kingdom", US: "United States" };
+const productNames: Record<string, string> = { hr: "Short HR", tickets: "Short Ticketing", messages: "Short Messaging" };
+
+/** Country and the Short products the company uses, under its name. */
+function companyDetail(company: CompanyChoice) {
+  const products = company.products.map((product) => productNames[product] ?? product).join(", ");
+  return `${countryNames[company.country_code] ?? company.country_code} · ${products || "No active product"}`;
+}
 
 function blockedReason(company: CompanyChoice) {
   if (company.company_status !== "active") return "This company account is suspended. Contact Short Teams support.";
   if (company.membership_status !== "active") return "Your access is suspended. Contact the company administrator.";
-  if (!company.has_hr) return "This company does not have Short HR. Contact your company owner or Short Teams support.";
   return null;
 }
 
@@ -76,10 +82,10 @@ export default function SelectCompanyPage() {
                   <div className="mini">{company.name.slice(0, 2).toUpperCase()}</div>
                   <div>
                     <strong>{company.name}</strong>
-                    <div className="tiny">{reason ?? countryNames[company.country_code] ?? company.country_code}</div>
+                    <div className="tiny">{reason ?? companyDetail(company)}</div>
                   </div>
                 </div>
-                {reason ? (company.has_hr || company.company_status !== "active" ? <Badge status="suspended" /> : <Badge label="No Short HR" tone="gray" />) : <span className="link"><BusyLabel busy={opening === company.id} busyText="Opening…">Open →</BusyLabel></span>}
+                {reason ? <Badge status="suspended" /> : <span className="link"><BusyLabel busy={opening === company.id} busyText="Opening…">Open →</BusyLabel></span>}
               </button>
             );
           })}

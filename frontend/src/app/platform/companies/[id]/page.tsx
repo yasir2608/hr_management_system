@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { SubscriptionPanel } from "@/components/platform/Billing";
+import { PRODUCT_LABELS, SubscriptionPanel } from "@/components/platform/Billing";
 import { InvoicesPanel } from "@/components/platform/BillingInvoices";
 import { Badge, Banner, EmptyState, Field, formatDate, formatDateTime, Modal, PageHead, Panel, Person, SkeletonPage, Stat, Table, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
 
 export type PlatformCompany = {
-  company: { id: string; name: string; legal_name: string | null; country_code: string; contact_email: string | null; phone: string | null; city: string | null; status: string; require_mfa: boolean; created_at: string };
+  company: { id: string; name: string; legal_name: string | null; country_code: string; contact_email: string | null; phone: string | null; city: string | null; status: string; require_mfa: boolean; created_at: string; started_with: string; products: string[] };
   suspension: { at: string; reason: string | null; by: string | null } | null;
   usage: { active_members: number; employees: number; contractors: number; leave_requests_30d: number; clock_ins_30d: number; last_activity_at: string | null; last_sign_in_at: string | null };
   members: { id: string; status: string; joined_at: string | null; user: { id: string; name: string; email: string; status: string; last_login_at: string | null } | null; roles: string[] }[];
@@ -94,6 +94,8 @@ export default function PlatformCompanyPage() {
             <Field label="Phone"><div>{company.phone ?? "—"}</div></Field>
             <Field label="City"><div>{company.city ?? "—"}</div></Field>
             <Field label="Two-step sign-in"><div>{company.require_mfa ? "Required for everyone" : "Optional"}</div></Field>
+            <Field label="Products in use"><div>{company.products.map((product) => PRODUCT_LABELS[product] ?? product).join(", ") || "None active"}</div></Field>
+            <Field label="Started with"><div>{PRODUCT_LABELS[company.started_with] ?? company.started_with}</div></Field>
           </div>
         </Panel>
         <Panel title="Support access" subtitle="Time-limited, read-only access opened by Short Teams staff." bodyless={detail.support_access.length > 0}>

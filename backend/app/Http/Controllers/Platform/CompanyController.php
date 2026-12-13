@@ -10,6 +10,7 @@ use App\Models\CompanyUser;
 use App\Models\PlatformActivity;
 use App\Models\SupportAccessGrant;
 use App\Support\PlatformStats;
+use App\Support\Products;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ class CompanyController extends Controller
 
         $companies->getCollection()->transform(fn (Company $company): array => [
             ...$company->only(['id', 'name', 'country_code', 'status', 'member_count', 'created_at']),
+            'products' => $company->productsInUse(),
             'employee_count' => $employees[$company->id] ?? 0,
             'last_activity_at' => $lastActivity[$company->id] ?? null,
         ]);
@@ -54,7 +56,11 @@ class CompanyController extends Controller
             ->get(['role_assignments.company_user_id', 'roles.name'])->groupBy('company_user_id');
 
         return response()->json([
-            'company' => $company->only(['id', 'name', 'legal_name', 'country_code', 'contact_email', 'phone', 'city', 'status', 'require_mfa', 'created_at']),
+            'company' => [
+                ...$company->only(['id', 'name', 'legal_name', 'country_code', 'contact_email', 'phone', 'city', 'status', 'require_mfa', 'created_at']),
+                'started_with' => $company->startedWith(),
+                'products' => $company->productsInUse(),
+            ],
             'suspension' => $company->status === Company::STATUS_SUSPENDED ? [
                 'at' => $company->suspended_at, 'reason' => $company->suspension_reason,
                 'by' => $company->suspended_by === null ? null : DB::table('users')->where('id', $company->suspended_by)->value('name'),
@@ -89,7 +95,8 @@ class CompanyController extends Controller
         $result = $createCompany->handle($data['company'], $data['admin'], $request->user());
         $email = $result['admin']->email;
 
-        PlatformActivity::record('company.created', "Company {$result['company']->name} created with {$email} as administrator", $result['company']->id, $result['admin']->id);
+        $product = Products::ALL[$result['company']->started_with];
+        PlatformActivity::record('company.created', "Company {$result['company']->name} created for {$product} with {$email} as administrator", $result['company']->id, $result['admin']->id);
 
         return response()->json([
             'company' => $result['company'],

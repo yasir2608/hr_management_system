@@ -5,6 +5,8 @@ export type CompanyChoice = {
   can_enter: boolean;
   /** Whether the company may use Short HR (it may only have other Short products). */
   has_hr: boolean;
+  /** The Short products the company may use (hr, tickets). Shared account pages are open whatever this holds. */
+  products: string[];
   membership_status: "active" | "suspended" | "support";
   company_status: "active" | "suspended";
   /** Set when a Short Teams staff member views the company through a support grant. */

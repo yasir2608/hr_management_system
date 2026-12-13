@@ -79,11 +79,11 @@ class Company extends Model
     /**
      * The one place that answers "may this company use product X?" as far as billing goes.
      *
-     * A company subscribed to the product may use it. A company that started with Short HR also keeps Short HR until
-     * its first Short HR agreement starts, whatever other products it adds: companies from before products were
-     * billed separately, and new companies whose plan operations have not recorded yet. Once a Short HR agreement has
-     * started, only a Short HR subscription counts, so a company whose Short HR agreement ended cannot use it. A
-     * company that started with another product, such as Ticketing, needs a Short HR subscription.
+     * A company subscribed to the product may use it. A company also keeps the product it started with until its
+     * first agreement for that product starts, whatever other products it adds: companies from before products were
+     * billed separately, and new companies whose plan operations have not recorded yet. Once such an agreement has
+     * started, only a subscription counts, so a company whose agreement ended cannot use the product. Any other
+     * product, such as Short HR for a company that started with Ticketing, needs a subscription.
      */
     public function canUse(string $product, ?CarbonImmutable $on = null): bool
     {
@@ -93,7 +93,19 @@ class Company extends Model
             return true;
         }
 
-        return $product === Products::HR && $this->startedWith() === Products::HR && ! $this->hasStartedAgreementFor(Products::HR, $on);
+        return $this->startedWith() === $product && ! $this->hasStartedAgreementFor($product, $on);
+    }
+
+    /**
+     * The offered products the company may use on the date, in product order.
+     *
+     * @return list<string>
+     */
+    public function productsInUse(?CarbonImmutable $on = null): array
+    {
+        $on ??= CarbonImmutable::today();
+
+        return array_values(array_filter(Products::OFFERED, fn (string $product): bool => $this->canUse($product, $on)));
     }
 
     /**

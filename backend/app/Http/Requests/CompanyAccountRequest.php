@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Products;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -29,6 +30,8 @@ class CompanyAccountRequest extends FormRequest
             'company.country_code' => ['required', Rule::in(self::COUNTRIES)],
             'company.contact_email' => ['nullable', 'email', 'max:255'],
             'company.phone' => ['nullable', 'string', 'max:30'],
+            // The Short product the company signs up for; Short HR when left out.
+            'company.started_with' => ['sometimes', Rule::in(Products::OFFERED)],
             'admin.name' => ['required', 'string', 'max:150'],
             'admin.email' => ['required', 'email', 'max:255', ...($byOperations ? [] : [Rule::unique('users', 'email')])],
             'admin.password' => $byOperations

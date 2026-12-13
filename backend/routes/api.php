@@ -162,8 +162,50 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/support-access/{grant}/end', [SupportAccessController::class, 'end']);
     });
 
-    // Suite-wide company pages: open whichever Short products the company has.
+    // Suite-wide company pages: the shared account (company, people, roles, sign-in, history, products, billing),
+    // open whichever Short products the company has.
     Route::middleware('company')->group(function (): void {
+        // Who the person is in this company: roles, permissions and the products the company uses.
+        Route::get('/company', [CurrentCompanyController::class, 'show']);
+
+        // Company profile and sign-in controls
+        Route::middleware('permission:company.settings.view,company.settings.manage')->group(function (): void {
+            Route::get('/company/profile', [CompanyProfileController::class, 'show']);
+            Route::get('/company/sign-in-settings', [SignInSettingsController::class, 'show']);
+        });
+        Route::middleware('permission:company.settings.manage')->group(function (): void {
+            Route::put('/company/profile', [CompanyProfileController::class, 'update']);
+            Route::put('/company/sign-in-settings', [SignInSettingsController::class, 'update']);
+        });
+
+        // Activity history
+        Route::get('/activity/integrity', ActivityIntegrityController::class)->middleware('permission:activity.view');
+        Route::get('/activity', [ActivityHistoryController::class, 'index'])->middleware('permission:activity.view');
+        Route::get('/activity/export', [ActivityHistoryController::class, 'export'])->middleware('permission:activity.view');
+
+        // Users with access to the company
+        Route::get('/users', [UserController::class, 'index'])->middleware('permission:users.view,users.manage');
+        Route::get('/invitations', [InvitationController::class, 'index'])->middleware('permission:users.view,users.manage');
+        Route::get('/support-access', [CompanySupportAccessController::class, 'index'])->middleware('permission:users.view,users.manage');
+        Route::middleware('permission:users.manage')->group(function (): void {
+            Route::post('/invitations', [InvitationController::class, 'store']);
+            Route::post('/invitations/{invitation}/resend', [UserAccessController::class, 'resendInvitation']);
+            Route::delete('/invitations/{invitation}', [UserAccessController::class, 'revokeInvitation']);
+            Route::post('/users/{membership}/roles', [UserAccessController::class, 'addRole']);
+            Route::delete('/users/{membership}/roles/{assignment}', [UserAccessController::class, 'removeRole']);
+            Route::post('/users/{membership}/suspend', [UserAccessController::class, 'suspend']);
+            Route::post('/users/{membership}/reactivate', [UserAccessController::class, 'reactivate']);
+            Route::post('/users/{membership}/remove', [UserAccessController::class, 'remove']);
+            Route::post('/support-access/{grant}/revoke', [CompanySupportAccessController::class, 'revoke']);
+        });
+
+        // Roles and permissions
+        Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:users.view,users.manage,roles.manage');
+        Route::middleware('permission:roles.manage')->group(function (): void {
+            Route::post('/roles', [RoleController::class, 'store']);
+            Route::put('/roles/{role}', [RoleController::class, 'update']);
+        });
+
         // The company's own plan and invoices: company administrators only.
         Route::get('/company/billing', [CompanyBillingController::class, 'show'])->middleware('permission:company.settings.manage');
         // The company's Short products, and requests to add or drop one: company administrators only.
@@ -181,7 +223,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     // Short HR itself: only for companies that may use Short HR (Company::canUse).
     Route::middleware(['company', 'product:hr'])->group(function (): void {
-        Route::get('/company', [CurrentCompanyController::class, 'show']);
         Route::get('/search', SearchController::class)->middleware('throttle:60,1');
         Route::get('/dashboard/hr', [DashboardController::class, 'hr'])->middleware('permission:employees.view,employees.manage');
         // In-product notifications (each person's own)
@@ -201,20 +242,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
         // Company setup
         Route::middleware('permission:company.settings.view,company.settings.manage')->group(function (): void {
             Route::get('/company/setup-checklist', [SetupChecklistController::class, 'show']);
-            Route::get('/company/profile', [CompanyProfileController::class, 'show']);
             Route::get('/company/regional-settings', [RegionalSettingsController::class, 'show']);
             Route::get('/company/preferences', [PreferencesController::class, 'show']);
             Route::get('/company/payroll-countries', [PayrollCountryController::class, 'show']);
-            Route::get('/company/sign-in-settings', [SignInSettingsController::class, 'show']);
         });
 
         Route::middleware('permission:company.settings.manage')->group(function (): void {
-            Route::put('/company/profile', [CompanyProfileController::class, 'update']);
             Route::put('/company/regional-settings', [RegionalSettingsController::class, 'update']);
             Route::put('/company/preferences', [PreferencesController::class, 'update']);
             Route::post('/company/preferences/skip', [PreferencesController::class, 'skip']);
             Route::put('/company/payroll-countries', [PayrollCountryController::class, 'update']);
-            Route::put('/company/sign-in-settings', [SignInSettingsController::class, 'update']);
 
             Route::apiResource('locations', LocationController::class)->only(['store', 'update', 'destroy']);
             Route::apiResource('departments', DepartmentController::class)->only(['store', 'update', 'destroy']);
@@ -492,34 +529,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         });
         Route::middleware('permission:payroll.approve')->group(function (): void {
             Route::post('/payroll/runs/{run}/approve', [PayrollRunController::class, 'approve'])->whereUlid('run');
-        });
-
-        // Activity history
-        Route::get('/activity/integrity', ActivityIntegrityController::class)->middleware('permission:activity.view');
-        Route::get('/activity', [ActivityHistoryController::class, 'index'])->middleware('permission:activity.view');
-        Route::get('/activity/export', [ActivityHistoryController::class, 'export'])->middleware('permission:activity.view');
-
-        // Users with access to the company
-        Route::get('/users', [UserController::class, 'index'])->middleware('permission:users.view,users.manage');
-        Route::get('/invitations', [InvitationController::class, 'index'])->middleware('permission:users.view,users.manage');
-        Route::get('/support-access', [CompanySupportAccessController::class, 'index'])->middleware('permission:users.view,users.manage');
-        Route::middleware('permission:users.manage')->group(function (): void {
-            Route::post('/invitations', [InvitationController::class, 'store']);
-            Route::post('/invitations/{invitation}/resend', [UserAccessController::class, 'resendInvitation']);
-            Route::delete('/invitations/{invitation}', [UserAccessController::class, 'revokeInvitation']);
-            Route::post('/users/{membership}/roles', [UserAccessController::class, 'addRole']);
-            Route::delete('/users/{membership}/roles/{assignment}', [UserAccessController::class, 'removeRole']);
-            Route::post('/users/{membership}/suspend', [UserAccessController::class, 'suspend']);
-            Route::post('/users/{membership}/reactivate', [UserAccessController::class, 'reactivate']);
-            Route::post('/users/{membership}/remove', [UserAccessController::class, 'remove']);
-            Route::post('/support-access/{grant}/revoke', [CompanySupportAccessController::class, 'revoke']);
-        });
-
-        // Roles and permissions
-        Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:users.view,users.manage,roles.manage');
-        Route::middleware('permission:roles.manage')->group(function (): void {
-            Route::post('/roles', [RoleController::class, 'store']);
-            Route::put('/roles/{role}', [RoleController::class, 'update']);
         });
     });
 });

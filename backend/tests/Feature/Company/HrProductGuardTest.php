@@ -35,18 +35,21 @@ class HrProductGuardTest extends TestCase
 
     private function assertHrOpen(): void
     {
-        $this->inCompany()->getJson('/api/company')->assertOk();
+        $this->inCompany()->getJson('/api/employees')->assertOk();
+        $this->assertContains('hr', $this->inCompany()->getJson('/api/company')->assertOk()->json('products'));
         $this->actingAs($this->member)->getJson('/api/auth/me')->assertOk()
             ->assertJsonPath('companies.0.can_enter', true)->assertJsonPath('companies.0.has_hr', true);
     }
 
+    /**
+     * Short HR pages are refused. Whether the company can still be entered depends on its other products.
+     */
     private function assertHrClosed(): void
     {
-        $this->inCompany()->getJson('/api/company')->assertForbidden()
+        $this->inCompany()->getJson('/api/employees')->assertForbidden()
             ->assertJsonPath('code', 'PRODUCT_NOT_SUBSCRIBED')->assertJsonPath('product', 'hr');
-        $this->inCompany()->getJson('/api/employees')->assertForbidden()->assertJsonPath('code', 'PRODUCT_NOT_SUBSCRIBED');
-        $this->actingAs($this->member)->getJson('/api/auth/me')->assertOk()
-            ->assertJsonPath('companies.0.can_enter', false)->assertJsonPath('companies.0.has_hr', false);
+        $this->inCompany()->getJson('/api/dashboard/me')->assertForbidden()->assertJsonPath('code', 'PRODUCT_NOT_SUBSCRIBED');
+        $this->actingAs($this->member)->getJson('/api/auth/me')->assertOk()->assertJsonPath('companies.0.has_hr', false);
     }
 
     public function test_a_company_whose_plan_was_never_recorded_keeps_short_hr(): void

@@ -9,11 +9,12 @@ import { RegionalTab } from "@/components/company/RegionalTab";
 import { SetupChecklist } from "@/components/company/SetupChecklist";
 import { StructureTab } from "@/components/company/StructureTab";
 import { PageHead } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 import { useTab } from "@/lib/useTab";
 
 const tabs = [
   { key: "checklist", label: "Setup checklist", render: () => <SetupChecklist /> },
-  { key: "profile", label: "Company profile", render: () => <ProfileTab /> },
+  { key: "profile", label: "Company profile", render: () => <ProfileTab />, shared: true },
   { key: "countries", label: "Payroll countries", render: () => <PayrollCountriesTab /> },
   { key: "structure", label: "Locations & teams", render: () => <StructureTab /> },
   { key: "regional", label: "Regional settings", render: () => <RegionalTab /> },
@@ -22,14 +23,17 @@ const tabs = [
 ];
 
 function CompanySetupPage() {
-  const [active, setActive] = useTab(tabs.map((tab) => tab.key));
-  const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
+  // Without Short HR only the company profile applies; the other tabs set up Short HR.
+  const hasHr = useAuth().company?.has_hr ?? true;
+  const shown = tabs.filter((tab) => hasHr || tab.shared);
+  const [active, setActive] = useTab(shown.map((tab) => tab.key));
+  const current = shown.find((tab) => tab.key === active) ?? shown[0];
 
   return (
     <>
-      <PageHead eyebrow="Settings" title="Company setup" subtitle="Configure company details, work structure, regional settings and payroll countries." />
+      <PageHead eyebrow="Settings" title="Company setup" subtitle={hasHr ? "Configure company details, work structure, regional settings and payroll countries." : "Your company's details, shared by every Short product."} />
       <div className="tabs" role="tablist">
-        {tabs.map((tab) => (
+        {shown.map((tab) => (
           <button key={tab.key} role="tab" aria-selected={tab.key === active} className={`tab${tab.key === active ? " on" : ""}`} onClick={() => setActive(tab.key)}>
             {tab.label}
           </button>

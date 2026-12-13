@@ -87,7 +87,7 @@ class ProductAccessTest extends TestCase
         $this->company->forceFill(['started_with' => 'tickets'])->save();
         $this->subscribe('tickets');
 
-        $this->inCompany()->getJson('/api/company')->assertForbidden();
+        $this->inCompany()->getJson('/api/employees')->assertForbidden();
         $this->setAccess([$this->alice], true)->assertOk()->assertJsonPath('changed', 1);
     }
 

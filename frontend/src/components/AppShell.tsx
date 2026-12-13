@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { inItem, navGroups, type NavItem } from "./nav";
+import { NoHrHome } from "./NoHrHome";
 import { NotificationBell } from "./NotificationBell";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
@@ -82,7 +83,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const allowed = (item: NavItem) => !item.permissions || can(...item.permissions);
+  // Without Short HR only the shared account pages (people, products, billing) are offered; every other page shows
+  // the no-Short-HR home instead, so no Short HR data is requested.
+  const hasHr = company.has_hr;
+  const allowed = (item: NavItem) => (!item.permissions || can(...item.permissions)) && (hasHr || item.shared === true);
   const groups = navGroups
     .map((group) => ({ ...group, items: group.items.filter(allowed).map((item) => ({ ...item, children: (item.children ?? []).filter(allowed) })) }))
     .filter((group) => group.items.length > 0);
@@ -90,6 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const matchesExactly = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const currentChild = items.filter((item) => matchesExactly(item.href)).sort((a, b) => b.href.length - a.href.length)[0];
   const roleName = (access?.roles ?? []).map((key) => ROLE_NAMES[key] ?? humanize(key))[0] ?? "Member";
+  const pageOpen = hasHr || pathname.startsWith("/account") || items.some((item) => matchesExactly(item.href));
 
   return (
     <div className={`shell${navOpen ? " navopen" : ""}`}>
@@ -97,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="sidehead">
           <Link href="/dashboard" className="brand" style={{ textDecoration: "none" }}>
             <span className="logo">✦</span>
-            <span>Short HR</span>
+            <span>{hasHr ? "Short HR" : "Short"}</span>
           </Link>
           <button type="button" className="navclose" onClick={() => setNavOpen(false)} aria-label="Close menu">×</button>
         </div>
@@ -145,13 +150,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span /><span /><span />
           </button>
           <div className="crumb">
-            {company.name} <span className="crumbsep">/</span> <b>{currentChild?.label ?? "Workspace"}</b>
+            {company.name} <span className="crumbsep">/</span> <b>{pageOpen ? currentChild?.label ?? "Workspace" : "Home"}</b>
           </div>
           <div className="topright" style={{ position: "relative" }}>
-            <SearchBox />
+            {hasHr && <SearchBox />}
             <span className="env">Demo environment</span>
             <ThemeToggle />
-            <NotificationBell />
+            {hasHr && <NotificationBell />}
             <button className="userbtn" onClick={() => setMenuOpen((open) => !open)} aria-haspopup="menu" aria-expanded={menuOpen}>
               <span className="avatar small">{initials(user.name)}</span>
               <span className="topname">{user.name}</span>
@@ -181,7 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link className="link" href="/support">Back to operations</Link>
             </div>
           )}
-          {children}
+          {pageOpen ? children : <NoHrHome />}
         </div>
         {notice && <div className="toast show" role="status">{notice}</div>}
       </main>
