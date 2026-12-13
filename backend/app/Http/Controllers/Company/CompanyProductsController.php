@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Company;
 
 use App\Access\Access;
 use App\Http\Controllers\Controller;
-use App\Models\CompanySubscription;
 use App\Models\CompanyUser;
 use App\Models\PlatformActivity;
 use App\Models\ProductAccess;
@@ -31,33 +30,21 @@ class CompanyProductsController extends Controller
         $company = $this->currentCompany->require();
         $today = CarbonImmutable::today();
 
-        $agreements = CompanySubscription::query()->where('company_id', $company->id)
-            ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today->toDateString()))
-            ->orderBy('starts_on')->get()->groupBy('product');
         $openRequests = ProductRequest::query()->open()->with('requester:id,name')->where('company_id', $company->id)->get()->keyBy('product');
         $people = ProductAccess::query()->active()->where('company_id', $company->id)
             ->whereHas('membership', fn ($query) => $query->where('status', CompanyUser::STATUS_ACTIVE))
             ->selectRaw('product, count(*) as total')->groupBy('product')->pluck('total', 'product');
 
-        $products = collect(Products::OFFERED)->map(function (string $product) use ($company, $agreements, $openRequests, $people, $today): array {
-            $list = $agreements->get($product, collect());
-            $current = $list->first(fn (CompanySubscription $agreement): bool => ! $agreement->starts_on->gt($today));
-            $upcoming = $list->first(fn (CompanySubscription $agreement): bool => $agreement->starts_on->gt($today));
-            $inUse = $company->canUse($product, $today);
+        $products = collect(Products::OFFERED)->map(function (string $product) use ($company, $openRequests, $people, $today): array {
+            $status = $company->productStatus($product, $today);
 
             return [
                 'product' => $product,
                 'name' => Products::ALL[$product],
-                'in_use' => $inUse,
-                // active | trial: an agreement is in force. unbilled: in use while the plan is not recorded yet.
-                'state' => match (true) {
-                    $current !== null => $current->status === 'trial' ? 'trial' : 'active',
-                    $inUse => 'unbilled',
-                    $upcoming !== null => 'upcoming',
-                    default => 'not_subscribed',
-                },
-                'current' => $current ? $this->agreement($current, $today) : null,
-                'upcoming' => $upcoming ? $this->agreement($upcoming, $today) : null,
+                'in_use' => $status['in_use'],
+                'state' => $status['state'],
+                'current' => $status['current']?->summaryOn($today),
+                'upcoming' => $status['upcoming']?->summaryOn($today),
                 'per_person' => in_array($product, Products::PER_PERSON, true),
                 'people_with_access' => in_array($product, Products::PER_PERSON, true) ? (int) ($people[$product] ?? 0) : null,
                 'open_request' => $openRequests->get($product)?->summary(),
@@ -122,23 +109,6 @@ class CompanyProductsController extends Controller
         PlatformActivity::record('product.request_withdrawn', "{$company->name} withdrew its request to {$productRequest->action} {$name}", $company->id, properties: ['request_id' => $productRequest->id]);
 
         return response()->json(['message' => 'Request withdrawn.']);
-    }
-
-    /**
-     * An agreement as the company sees it: no internal notes, no record of who entered it.
-     *
-     * @return array<string, mixed>
-     */
-    private function agreement(CompanySubscription $subscription, CarbonImmutable $today): array
-    {
-        return [
-            ...$subscription->only(['plan_name', 'price_basis', 'price', 'discount_percent', 'currency', 'billing_period', 'employee_limit']),
-            'net_price' => $subscription->netPrice(),
-            'state' => $subscription->stateOn($today),
-            'starts_on' => $subscription->starts_on->toDateString(),
-            'ends_on' => $subscription->ends_on?->toDateString(),
-            'next_period_starts' => $subscription->nextPeriodStart($today)?->toDateString(),
-        ];
     }
 
     private function refuse(string $message, string $code): JsonResponse

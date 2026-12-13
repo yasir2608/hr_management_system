@@ -93,6 +93,7 @@ use App\Http\Controllers\Platform\SupportAccessController;
 use App\Http\Controllers\Platform\UserController as PlatformUserController;
 use App\Http\Controllers\Reports\HrReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ShortApps\AccountsController;
 use App\Payroll\Reports\PayrollReports;
 use App\Support\Products;
 use Illuminate\Support\Facades\Route;
@@ -115,6 +116,14 @@ Route::get('/oauth/userinfo', [ShortSignInController::class, 'userInfo'])->middl
 // asks where to send the person back.
 Route::post('/oauth/revoke', [ShortSignInController::class, 'revoke'])->middleware('throttle:30,1');
 Route::get('/oauth/sign-out-return', [ShortSignInController::class, 'signOutReturn'])->middleware('throttle:30,1');
+
+// Accounts API for other Short apps, app to app with the app's own token (client credentials): the companies that
+// have the app's product and their people with access to it.
+Route::middleware(['short.app.server', 'throttle:600,1'])->prefix('accounts')->group(function (): void {
+    Route::get('/companies', [AccountsController::class, 'companies']);
+    Route::get('/companies/{company}', [AccountsController::class, 'company']);
+    Route::get('/companies/{company}/people', [AccountsController::class, 'people']);
+});
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/auth/me', [SessionController::class, 'show']);

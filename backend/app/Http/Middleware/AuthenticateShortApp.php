@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Passport\ClientRepository;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\ResourceServer;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
@@ -17,7 +18,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AuthenticateShortApp
 {
-    public function __construct(private readonly ResourceServer $server) {}
+    public function __construct(
+        private readonly ResourceServer $server,
+        private readonly ClientRepository $clients,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -27,13 +31,20 @@ class AuthenticateShortApp
             return $this->refuse('The access token is missing, expired or revoked.', 'INVALID_TOKEN');
         }
 
+        // An app's own token (client credentials) names the app as its subject and is not a person's sign-in.
+        $clientId = $validated->getAttribute('oauth_client_id');
+        $app = $this->clients->findActive($clientId);
+        if ($app === null || $validated->getAttribute('oauth_user_id') === $clientId) {
+            return $this->refuse('The access token is missing, expired or revoked.', 'INVALID_TOKEN');
+        }
+
         $user = User::query()->find($validated->getAttribute('oauth_user_id'));
         if ($user === null || ! $user->isActive() || $user->platform_role !== null) {
             return $this->refuse('This account cannot use Short apps.', 'ACCOUNT_DISABLED');
         }
 
         $request->setUserResolver(fn (): User => $user);
-        $request->attributes->set('oauth_client_id', $validated->getAttribute('oauth_client_id'));
+        $request->attributes->set('short_app', $app);
         $request->attributes->set('oauth_scopes', $validated->getAttribute('oauth_scopes'));
 
         return $next($request);
