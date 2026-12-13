@@ -3,6 +3,7 @@
 use App\Dashboards\HrReports;
 use App\Http\Controllers\Access\CompanySupportAccessController;
 use App\Http\Controllers\Access\InvitationController;
+use App\Http\Controllers\Access\ProductAccessController;
 use App\Http\Controllers\Access\RoleController;
 use App\Http\Controllers\Access\UserAccessController;
 use App\Http\Controllers\Access\UserController;
@@ -90,6 +91,7 @@ use App\Http\Controllers\Platform\UserController as PlatformUserController;
 use App\Http\Controllers\Reports\HrReportController;
 use App\Http\Controllers\SearchController;
 use App\Payroll\Reports\PayrollReports;
+use App\Support\Products;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [LoginController::class, 'store']);
@@ -156,10 +158,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/support-access/{grant}/end', [SupportAccessController::class, 'end']);
     });
 
-    // Company billing stays open whichever Short products the company has, so an owner can always see plans and invoices.
+    // Suite-wide company pages: open whichever Short products the company has.
     Route::middleware('company')->group(function (): void {
         // The company's own plan and invoices: company administrators only.
         Route::get('/company/billing', [CompanyBillingController::class, 'show'])->middleware('permission:company.settings.manage');
+        // Who may use each product other than Short HR.
+        Route::get('/company/products/{product}/access', [ProductAccessController::class, 'index'])
+            ->whereIn('product', Products::PER_PERSON)->middleware('permission:users.view,users.manage');
+        Route::post('/company/products/{product}/access', [ProductAccessController::class, 'update'])
+            ->whereIn('product', Products::PER_PERSON)->middleware('permission:users.manage');
     });
 
     // Short HR itself: only for companies that may use Short HR (Company::canUse).
