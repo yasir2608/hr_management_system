@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\ShortAppTokens;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyUser;
 use App\Models\ProductAccess;
@@ -26,6 +27,8 @@ use League\OAuth2\Server\Exception\OAuthServerException;
  *    Short Teams, so there is no consent screen.
  * 3. The app's server exchanges the code (with its PKCE verifier and secret) at /api/oauth/token.
  * 4. The app reads who signed in from userInfo() with the access token.
+ * 5. When the person signs out of the app, the app's server revokes its tokens (revoke()) and sends the browser to
+ *    Short HR's /oauth/sign-out page, which ends the Short HR sign-in and returns to the app (signOutReturn()).
  */
 class ShortSignInController extends Controller
 {
@@ -67,6 +70,52 @@ class ShortSignInController extends Controller
             'redirect_to' => $response->getHeaderLine('Location'),
             'app' => Client::query()->whereKey($data['client_id'])->value('name'),
         ]);
+    }
+
+    /**
+     * OAuth 2 token revocation (RFC 7009), called by the app's server when the person signs out there. The app
+     * authenticates with its id and secret (form fields or HTTP Basic) and sends its refresh token (or access token).
+     */
+    public function revoke(Request $request, ShortAppTokens $tokens): JsonResponse
+    {
+        $clientId = $request->getUser() !== null ? urldecode($request->getUser()) : $request->input('client_id');
+        $secret = $request->getPassword() !== null ? urldecode($request->getPassword()) : $request->input('client_secret');
+
+        $app = $tokens->authenticatedApp(is_string($clientId) ? $clientId : null, is_string($secret) ? $secret : null);
+        if ($app === null) {
+            return response()->json(['error' => 'invalid_client', 'error_description' => 'Client authentication failed.', 'message' => 'Client authentication failed.'], 401);
+        }
+
+        $token = $request->input('token');
+        if (! is_string($token) || $token === '') {
+            return response()->json(['error' => 'invalid_request', 'error_description' => 'The token to revoke is missing.', 'message' => 'The token to revoke is missing.'], 400);
+        }
+
+        $hint = $request->input('token_type_hint');
+        $tokens->revoke($app, $token, is_string($hint) ? $hint : null);
+
+        return response()->json([]);
+    }
+
+    /**
+     * For Short HR's sign-out page: where to send the person once they are signed out. Only an address on the app's
+     * own site is accepted; otherwise the page asks the person instead of signing them out.
+     */
+    public function signOutReturn(Request $request, ShortAppTokens $tokens): JsonResponse
+    {
+        $data = $request->validate([
+            'client_id' => ['required', 'string', 'max:100'],
+            'post_logout_redirect_uri' => ['required', 'string', 'max:2000'],
+            'state' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $app = $tokens->activeApp($data['client_id']);
+        $address = $app === null ? null : $tokens->returnAddress($app, $data['post_logout_redirect_uri'], $data['state'] ?? null);
+        if ($address === null) {
+            return response()->json(['message' => 'This app or its return address is not registered with Short.', 'code' => 'UNKNOWN_SIGN_OUT_RETURN'], 400);
+        }
+
+        return response()->json(['redirect_to' => $address, 'app' => $app->name]);
     }
 
     /**

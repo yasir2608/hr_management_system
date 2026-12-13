@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * "Sign in with Short": a test app plays Short Ticketing and signs a person in through Short HR with the OAuth 2
- * authorization code flow and PKCE.
+ * authorization code flow and PKCE, and signs them out again.
  */
 class SignInWithShortTest extends TestCase
 {
@@ -61,7 +61,16 @@ class SignInWithShortTest extends TestCase
 
     private function authorize(?User $user = null, array $overrides = []): TestResponse
     {
-        return $this->actingAs($user ?? $this->member)->postJson('/api/oauth/authorize', [
+        return $this->actingAs($user ?? $this->member)->postJson('/api/oauth/authorize', $this->authorizeParams($overrides));
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function authorizeParams(array $overrides = []): array
+    {
+        return [
             'response_type' => 'code',
             'client_id' => $this->client->id,
             'redirect_uri' => self::REDIRECT,
@@ -70,7 +79,7 @@ class SignInWithShortTest extends TestCase
             'code_challenge' => $this->challenge(),
             'code_challenge_method' => 'S256',
             ...$overrides,
-        ]);
+        ];
     }
 
     private function codeFrom(TestResponse $response): string
@@ -87,7 +96,7 @@ class SignInWithShortTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
 
-        return $this->post('/api/oauth/token', [
+        return $this->withoutToken()->post('/api/oauth/token', [
             'grant_type' => 'authorization_code',
             'client_id' => $this->client->id,
             'client_secret' => $this->client->plainSecret,
@@ -95,6 +104,54 @@ class SignInWithShortTest extends TestCase
             'code_verifier' => $verifier ?? $this->verifier,
             'code' => $code,
         ], ['Accept' => 'application/json']);
+    }
+
+    private function signInToApp(): TestResponse
+    {
+        return $this->exchange($this->codeFrom($this->authorize()->assertOk()))->assertOk();
+    }
+
+    private function renew(string $refreshToken): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withoutToken()->post('/api/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $refreshToken,
+            'client_id' => $this->client->id,
+            'client_secret' => $this->client->plainSecret,
+        ], ['Accept' => 'application/json']);
+    }
+
+    private function userInfo(string $accessToken): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($accessToken)->getJson('/api/oauth/userinfo');
+    }
+
+    /**
+     * The app's server revokes a token when the person signs out there.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function revoke(array $params): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withoutToken()->post('/api/oauth/revoke', [
+            'client_id' => $this->client->id,
+            'client_secret' => $this->client->plainSecret,
+            ...$params,
+        ], ['Accept' => 'application/json']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function signOutReturn(array $params): TestResponse
+    {
+        return $this->getJson('/api/oauth/sign-out-return?'.http_build_query(['client_id' => $this->client->id, ...$params]));
     }
 
     public function test_an_app_signs_a_person_in_and_learns_who_they_are_and_where_they_use_ticketing(): void
@@ -184,12 +241,95 @@ class SignInWithShortTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($tokens->json('access_token'))->getJson('/api/oauth/userinfo')->assertOk()->assertJsonPath('companies', []);
 
-        $renewed = $this->post('/api/oauth/token', [
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $tokens->json('refresh_token'),
-            'client_id' => $this->client->id,
-            'client_secret' => $this->client->plainSecret,
-        ], ['Accept' => 'application/json'])->assertOk();
+        $renewed = $this->renew($tokens->json('refresh_token'))->assertOk();
         $this->assertNotSame($tokens->json('access_token'), $renewed->json('access_token'));
+    }
+
+    public function test_signing_out_of_the_app_ends_the_shared_short_sign_in(): void
+    {
+        // Sarah is signed in to Short HR in her browser and signs in to the app with it.
+        $session = $this->member->createToken('web')->plainTextToken;
+        $authorized = $this->withToken($session)->postJson('/api/oauth/authorize', $this->authorizeParams())->assertOk();
+        $tokens = $this->exchange($this->codeFrom($authorized))->assertOk();
+
+        // She signs out of the app: its server revokes its sign-in...
+        $this->revoke(['token' => $tokens->json('refresh_token'), 'token_type_hint' => 'refresh_token'])->assertOk()->assertExactJson([]);
+        $this->userInfo($tokens->json('access_token'))->assertUnauthorized();
+        $this->renew($tokens->json('refresh_token'))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+        // ...then sends her browser to Short HR's sign-out page, which ends the Short HR sign-in and sends her back.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($session)->signOutReturn(['post_logout_redirect_uri' => 'https://tickets.example.test/signed-out', 'state' => 'bye'])
+            ->assertOk()->assertExactJson(['redirect_to' => 'https://tickets.example.test/signed-out?state=bye', 'app' => 'Short Ticketing']);
+        $this->withToken($session)->postJson('/api/auth/logout')->assertOk();
+
+        // Signing in to any Short app now starts with a fresh Short sign-in.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($session)->getJson('/api/auth/me')->assertUnauthorized();
+        $this->withToken($session)->postJson('/api/oauth/authorize', $this->authorizeParams())->assertUnauthorized();
+    }
+
+    public function test_revoking_ends_only_that_sign_in(): void
+    {
+        $laptop = $this->signInToApp();
+        $phone = $this->signInToApp();
+
+        // An access token works as well as a refresh token: either ends the whole sign-in.
+        $this->revoke(['token' => $laptop->json('access_token'), 'token_type_hint' => 'access_token'])->assertOk();
+        $this->userInfo($laptop->json('access_token'))->assertUnauthorized();
+        $this->renew($laptop->json('refresh_token'))->assertStatus(400);
+
+        $this->userInfo($phone->json('access_token'))->assertOk();
+        $this->renew($phone->json('refresh_token'))->assertOk();
+    }
+
+    public function test_only_the_app_itself_can_revoke_its_tokens(): void
+    {
+        $tokens = $this->signInToApp();
+
+        $this->revoke(['client_secret' => 'wrong', 'token' => $tokens->json('refresh_token')])->assertUnauthorized()->assertJsonPath('error', 'invalid_client');
+        $this->revoke(['token' => ''])->assertStatus(400)->assertJsonPath('error', 'invalid_request');
+        $this->revoke(['token' => 'not-a-token'])->assertOk();
+
+        // Another Short app cannot end this app's sign-in, and is not told whether the token exists.
+        $other = app(ClientRepository::class)->createAuthorizationCodeGrantClient('Other app', ['https://other.example.test/callback']);
+        $this->revoke(['client_id' => $other->id, 'client_secret' => $other->plainSecret, 'token' => $tokens->json('refresh_token')])->assertOk();
+        $this->revoke(['client_id' => $other->id, 'client_secret' => $other->plainSecret, 'token' => $tokens->json('access_token')])->assertOk();
+        $this->userInfo($tokens->json('access_token'))->assertOk();
+
+        // The app may also send its id and secret with HTTP Basic.
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken()->withBasicAuth($this->client->id, $this->client->plainSecret)
+            ->post('/api/oauth/revoke', ['token' => $tokens->json('refresh_token')], ['Accept' => 'application/json'])->assertOk();
+        $this->userInfo($tokens->json('access_token'))->assertUnauthorized();
+    }
+
+    public function test_the_sign_out_page_only_sends_people_back_to_the_apps_own_site(): void
+    {
+        $this->signOutReturn(['post_logout_redirect_uri' => 'https://tickets.example.test/?from=short', 'state' => 'a b'])
+            ->assertOk()->assertJsonPath('redirect_to', 'https://tickets.example.test/?from=short&state=a+b');
+        $this->signOutReturn(['post_logout_redirect_uri' => 'https://tickets.example.test/signed-out'])
+            ->assertOk()->assertJsonPath('redirect_to', 'https://tickets.example.test/signed-out');
+
+        $elsewhere = [
+            'https://evil.example/signed-out',
+            'https://tickets.example.test.evil.example/',
+            'https://tickets.example.test@evil.example/',
+            'http://tickets.example.test/signed-out',
+            'https://tickets.example.test:8443/',
+            'https://tickets.example.test/#signed-out',
+            '//tickets.example.test/',
+            'javascript:alert(1)',
+        ];
+        foreach ($elsewhere as $address) {
+            $this->signOutReturn(['post_logout_redirect_uri' => $address])->assertStatus(400)->assertJsonPath('code', 'UNKNOWN_SIGN_OUT_RETURN');
+        }
+
+        $this->signOutReturn(['client_id' => (string) Str::uuid(), 'post_logout_redirect_uri' => 'https://tickets.example.test/'])->assertStatus(400);
+        $this->signOutReturn(['client_id' => 'not-an-app', 'post_logout_redirect_uri' => 'https://tickets.example.test/'])->assertStatus(400);
+
+        $this->client->forceFill(['revoked' => true])->save();
+        Once::flush();
+        $this->signOutReturn(['post_logout_redirect_uri' => 'https://tickets.example.test/'])->assertStatus(400);
     }
 }
