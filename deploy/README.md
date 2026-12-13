@@ -117,6 +117,7 @@ sudo -u www-data cp .env.production.example .env
 sudo -u www-data nano .env          # fill every value marked CHANGE
 sudo -u www-data composer install --no-dev --optimize-autoloader --no-interaction
 sudo -u www-data php artisan key:generate
+sudo -u www-data php artisan passport:keys   # signing keys for "Sign in with Short"
 sudo chmod 640 .env
 ```
 
@@ -205,6 +206,17 @@ storage, and **test a restore** before launch:
 ```bash
 gunzip < database.sql.gz | mysql hr_management_restore_test
 tar -xzf files.tar.gz -C /tmp/restore-test
+```
+
+## When Short Ticketing is launched
+
+Short HR signs people in for it. Register it once, on the Short HR server (the secret is shown once; put it in
+Ticketing's settings), then set `TICKETS_URL` in `backend/.env` and run `deploy.sh` again:
+
+```bash
+cd /var/www/hrms/backend
+sudo -u www-data php artisan platform:register-app tickets --redirect_uri=https://TICKETING-ADDRESS/auth/callback
+sudo -u www-data php artisan platform:app-notices tickets https://TICKETING-ADDRESS/short/notices
 ```
 
 ## Security checklist

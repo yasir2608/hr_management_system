@@ -210,4 +210,13 @@ class AccountsApiTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($personToken)->getJson('/api/oauth/userinfo')->assertUnauthorized();
     }
+
+    public function test_account_calls_do_not_use_up_the_sign_in_allowance(): void
+    {
+        $this->getJson('/api/accounts/companies')->assertUnauthorized();
+
+        // The first sign-in call still has the whole allowance: the account call was counted on its own.
+        $this->postJson('/api/oauth/token')->assertHeader('X-RateLimit-Remaining', '299');
+        $this->postJson('/api/oauth/revoke')->assertHeader('X-RateLimit-Remaining', '298');
+    }
 }

@@ -33,6 +33,12 @@ step "Installing backend dependencies"
 cd "$APP_DIR/backend"
 as_app composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
+# "Sign in with Short" signs tokens with its own key pair, created once and kept between deploys.
+if [[ ! -f storage/oauth-private.key ]]; then
+    step "Creating the sign-in keys for other Short apps"
+    artisan passport:keys
+fi
+
 step "Checking for database migrations"
 pending=$(artisan migrate:status --pending --no-ansi 2>/dev/null | grep -c 'Pending' || true)
 if [[ "$pending" -gt 0 ]]; then
