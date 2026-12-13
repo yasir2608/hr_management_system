@@ -37,7 +37,7 @@ export function ProductRequestsPanel() {
     <Panel
       title={data.open_count > 0 ? `Product requests (${data.open_count} open)` : "Product requests"}
       subtitle="Customers asking to add or drop a Short product. Record or end the agreement on the company's page, then mark the request handled."
-      right={<select className="input" value={status} onChange={(event) => setStatus(event.target.value as "open" | "all")} aria-label="Show requests"><option value="open">Open</option><option value="all">All</option></select>}
+      right={<select style={{ width: 110 }} value={status} onChange={(event) => setStatus(event.target.value as "open" | "all")} aria-label="Show requests"><option value="open">Open</option><option value="all">All</option></select>}
       bodyless={data.data.length > 0}
     >
       {notice && <div style={{ padding: "10px 16px 0" }}><Banner tone="success">{notice}</Banner></div>}
