@@ -28,6 +28,7 @@ use App\Http\Controllers\Auth\MfaSettingsController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterCompanyController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Auth\ShortSignInController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Company\CompanyBillingController;
 use App\Http\Controllers\Company\CompanyProductsController;
@@ -95,6 +96,7 @@ use App\Http\Controllers\SearchController;
 use App\Payroll\Reports\PayrollReports;
 use App\Support\Products;
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\Http\Controllers\AccessTokenController;
 
 Route::post('/auth/login', [LoginController::class, 'store']);
 Route::post('/auth/mfa/verify', [MfaController::class, 'verify'])->middleware('throttle:10,1');
@@ -105,8 +107,15 @@ Route::post('/invitations/accept', [AcceptInvitationController::class, 'store'])
 Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:6,1');
 Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1');
 
+// "Sign in with Short" for other Short apps (Short Ticketing): the app's server exchanges a one-time code for tokens
+// (or renews them), then reads who signed in with the access token.
+Route::post('/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:30,1');
+Route::get('/oauth/userinfo', [ShortSignInController::class, 'userInfo'])->middleware(['short.app', 'throttle:120,1']);
+
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/auth/me', [SessionController::class, 'show']);
+    // The signed-in person approves sign-in to another Short app (called by Short HR's /oauth/authorize page).
+    Route::post('/oauth/authorize', [ShortSignInController::class, 'authorize'])->middleware('throttle:30,1');
     Route::post('/auth/logout', [LoginController::class, 'destroy']);
     Route::post('/auth/logout-others', [LoginController::class, 'destroyOthers']);
     Route::get('/auth/sign-ins', [LoginController::class, 'activity']);

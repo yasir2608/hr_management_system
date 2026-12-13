@@ -49,8 +49,10 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status !== "authenticated") return;
-    // People in several companies choose one first; one company opens straight away.
-    router.replace(user?.platform_role ? "/overview" : company ? nextPath() : "/select-company");
+    // People in several companies choose one first; one company opens straight away. Signing in for another Short
+    // app (/oauth/...) needs no company, so it goes straight back there.
+    const next = nextPath();
+    router.replace(user?.platform_role ? "/overview" : company || next.startsWith("/oauth/") ? next : "/select-company");
   }, [status, user, company, router]);
 
   async function submit(event: React.FormEvent) {
