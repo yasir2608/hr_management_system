@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\BillingInvoice;
 use App\Models\Company;
 use App\Models\CompanySubscription;
+use App\Models\CompanyUser;
 use App\Models\Employee;
 use App\Models\PlatformActivity;
+use App\Models\ProductAccess;
+use App\Support\Products;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,7 +56,9 @@ class BillingInvoiceController extends Controller
         return response()->json([
             'data' => BillingInvoice::query()->with(['creator:id,name', 'paymentRecorder:id,name'])->where('company_id', $company->id)->orderByDesc('issued_on')->orderByDesc('reference')->get()
                 ->map(fn (BillingInvoice $invoice): array => $this->present($invoice, $today))->values(),
-            'suggestion' => $this->suggestion($company, $today),
+            // The next invoice to raise for each product's agreement in force; `suggestion` is the first of them.
+            'suggestions' => $suggestions = $this->suggestions($company, $today),
+            'suggestion' => $suggestions[0] ?? null,
             'payment_methods' => BillingInvoice::PAYMENT_METHODS,
             'can_manage' => auth()->user()->canManageBilling(),
         ]);
@@ -156,18 +161,29 @@ class BillingInvoiceController extends Controller
     }
 
     /**
-     * The next invoice to raise for the agreement in force: the first billing period not yet invoiced, priced from
-     * the agreement (per-employee plans use the current headcount). NULL when there is no agreement.
+     * The next invoice to raise for each product's agreement in force, one per product in product order.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function suggestions(Company $company, CarbonImmutable $today): array
+    {
+        $order = array_flip(Products::keys());
+
+        return CompanySubscription::inForce(CompanySubscription::query()->where('company_id', $company->id), $today)->get()
+            ->sortBy(fn (CompanySubscription $subscription): int => $order[$subscription->product] ?? 99)
+            ->map(fn (CompanySubscription $subscription): ?array => $this->suggestion($company, $subscription, $today))
+            ->filter()->values()->all();
+    }
+
+    /**
+     * The next invoice for one agreement: the first billing period not yet invoiced, priced from the agreement after
+     * any discount. Per-person plans use today's count: employees for Short HR, people with access for other
+     * products. NULL once every period of an ended agreement is invoiced.
      *
      * @return array<string, mixed>|null
      */
-    private function suggestion(Company $company, CarbonImmutable $today): ?array
+    private function suggestion(Company $company, CompanySubscription $subscription, CarbonImmutable $today): ?array
     {
-        $subscription = CompanySubscription::inForce(CompanySubscription::query()->where('company_id', $company->id), $today)->first();
-        if ($subscription === null) {
-            return null;
-        }
-
         $months = CompanySubscription::PERIOD_MONTHS[$subscription->billing_period] ?? 1;
         $start = CarbonImmutable::parse($subscription->starts_on);
         $invoiced = BillingInvoice::query()->where('company_subscription_id', $subscription->id)->where('status', '!=', BillingInvoice::VOID)
@@ -187,22 +203,29 @@ class BillingInvoiceController extends Controller
             $periodEnd = CarbonImmutable::parse($subscription->ends_on);
         }
 
-        $employees = Employee::query()->withoutGlobalScopes()->where('company_id', $company->id)->whereNull('deleted_at')->where('current_status', '!=', Employee::STATUS_ENDED)->count();
-        $quantity = $subscription->price_basis === 'per_employee' ? $employees : 1;
+        $perPerson = $subscription->price_basis === 'per_employee';
+        $people = ! $perPerson ? 1 : ($subscription->product === Products::HR
+            ? Employee::query()->withoutGlobalScopes()->where('company_id', $company->id)->whereNull('deleted_at')->where('current_status', '!=', Employee::STATUS_ENDED)->count()
+            : ProductAccess::query()->active()->where('company_id', $company->id)->where('product', $subscription->product)
+                ->whereHas('membership', fn ($query) => $query->where('status', CompanyUser::STATUS_ACTIVE))->count());
+        $unit = $subscription->netPrice();
+        $discount = $subscription->discount_percent !== null ? " after {$subscription->discount_percent}% discount" : '';
+        $who = $subscription->product === Products::HR ? 'employee(s)' : 'person(s) with access';
 
         return [
             'company_subscription_id' => $subscription->id,
+            'product' => $subscription->product,
             'plan_name' => $subscription->plan_name,
             'reference' => BillingInvoice::nextReference($today->year),
             'period_start' => $periodStart->toDateString(),
             'period_end' => $periodEnd->toDateString(),
-            'amount' => number_format((float) $subscription->price * $quantity, 2, '.', ''),
+            'amount' => number_format((float) $unit * $people, 2, '.', ''),
             'currency' => $subscription->currency,
             'issued_on' => $today->toDateString(),
             'due_on' => $today->addDays(14)->toDateString(),
-            'basis' => $subscription->price_basis === 'per_employee'
-                ? "{$employees} employee(s) × {$subscription->currency} {$subscription->price}"
-                : "Flat fee {$subscription->currency} {$subscription->price}",
+            'basis' => ($perPerson
+                ? "{$people} {$who} × {$subscription->currency} {$unit}"
+                : "Flat fee {$subscription->currency} {$unit}").$discount,
         ];
     }
 

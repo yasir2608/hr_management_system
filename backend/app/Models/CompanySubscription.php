@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * product at a time. Managed by Short Teams operations in the staff console, so it does not use the company scope;
  * queries filter by company explicitly.
  */
-#[Fillable(['company_id', 'product', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'currency', 'billing_period', 'employee_limit', 'starts_on', 'ends_on', 'status', 'notes', 'end_reason', 'recorded_by'])]
+#[Fillable(['company_id', 'product', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'discount_percent', 'currency', 'billing_period', 'employee_limit', 'starts_on', 'ends_on', 'status', 'notes', 'end_reason', 'recorded_by'])]
 class CompanySubscription extends Model
 {
     use HasUlids;
@@ -33,7 +33,17 @@ class CompanySubscription extends Model
      */
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'employee_limit' => 'integer'];
+        return ['price' => 'decimal:2', 'discount_percent' => 'decimal:2', 'starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'employee_limit' => 'integer'];
+    }
+
+    /**
+     * The agreed price after any discount, per billing period (per person when charged per person).
+     */
+    public function netPrice(): string
+    {
+        $discount = (float) ($this->discount_percent ?? 0);
+
+        return number_format(round((float) $this->price * (100 - $discount) / 100, 2), 2, '.', '');
     }
 
     /**

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Banner, EmptyState, Field, Modal, Panel, Table, formatDate, money, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { PRODUCT_LABELS } from "@/components/platform/Billing";
 
 export type BillingInvoice = {
   id: string; company_id: string; company: string | null; company_subscription_id: string | null; reference: string; amount: string; currency: string;
@@ -12,7 +13,7 @@ export type BillingInvoice = {
   payment_note: string | null; payment_recorded_by: string | null; payment_recorded_at: string | null;
 };
 type Suggestion = {
-  company_subscription_id: string; plan_name: string; reference: string; period_start: string; period_end: string;
+  company_subscription_id: string; product: string; plan_name: string; reference: string; period_start: string; period_end: string;
   amount: string; currency: string; issued_on: string; due_on: string; basis: string;
 };
 
@@ -30,7 +31,7 @@ export function InvoiceStatus({ status }: { status: string }) {
 
 /** A company's invoices from Short Teams, with create, correct and void for operations staff. */
 export function InvoicesPanel({ companyId }: { companyId: string }) {
-  const [data, setData] = useState<{ data: BillingInvoice[]; suggestion: Suggestion | null; payment_methods: Record<string, string>; can_manage: boolean } | null>(null);
+  const [data, setData] = useState<{ data: BillingInvoice[]; suggestions: Suggestion[]; payment_methods: Record<string, string>; can_manage: boolean } | null>(null);
   const [editing, setEditing] = useState<BillingInvoice | "new" | null>(null);
   const [voiding, setVoiding] = useState<BillingInvoice | null>(null);
   const [paying, setPaying] = useState<BillingInvoice | null>(null);
@@ -59,7 +60,9 @@ export function InvoicesPanel({ companyId }: { companyId: string }) {
       {notice && <div style={{ padding: "10px 16px 0" }}><Banner tone="success">{notice}</Banner></div>}
       {data.data.length === 0 ? (
         <EmptyState icon="▤" title="No invoices yet">
-          {data.suggestion ? `Next suggested: ${formatDate(data.suggestion.period_start)} – ${formatDate(data.suggestion.period_end)}, ${money(data.suggestion.amount, data.suggestion.currency)}.` : "Record an agreement first to get a suggested invoice."}
+          {data.suggestions.length > 0
+            ? `Next suggested: ${data.suggestions.map((next) => `${PRODUCT_LABELS[next.product] ?? next.product} ${formatDate(next.period_start)} – ${formatDate(next.period_end)}, ${money(next.amount, next.currency)}`).join("; ")}.`
+            : "Record an agreement first to get a suggested invoice."}
         </EmptyState>
       ) : (
         <Table headers={["Reference", "Period", "Amount", "Issued", "Due", "Status", ""]}>
@@ -79,7 +82,7 @@ export function InvoicesPanel({ companyId }: { companyId: string }) {
           ))}
         </Table>
       )}
-      {editing && <InvoiceForm companyId={companyId} invoice={editing === "new" ? undefined : editing} suggestion={data.suggestion} onClose={() => setEditing(null)} onSaved={() => done(editing === "new" ? "Invoice recorded." : "Invoice corrected.")} />}
+      {editing && <InvoiceForm companyId={companyId} invoice={editing === "new" ? undefined : editing} suggestions={data.suggestions} onClose={() => setEditing(null)} onSaved={() => done(editing === "new" ? "Invoice recorded." : "Invoice corrected.")} />}
       {voiding && <VoidInvoice companyId={companyId} invoice={voiding} onClose={() => setVoiding(null)} onSaved={() => done("Invoice voided.")} />}
       {paying && <RecordPayment companyId={companyId} invoice={paying} methods={data.payment_methods} onClose={() => setPaying(null)} onSaved={() => done(`${paying.reference} marked paid.`)} />}
       {undoing && <UndoPayment companyId={companyId} invoice={undoing} onClose={() => setUndoing(null)} onSaved={() => done(`Payment on ${undoing.reference} undone. The invoice is open again.`)} />}
@@ -87,14 +90,20 @@ export function InvoicesPanel({ companyId }: { companyId: string }) {
   );
 }
 
-function InvoiceForm({ companyId, invoice, suggestion, onClose, onSaved }: { companyId: string; invoice?: BillingInvoice; suggestion: Suggestion | null; onClose: () => void; onSaved: () => void }) {
+function InvoiceForm({ companyId, invoice, suggestions, onClose, onSaved }: { companyId: string; invoice?: BillingInvoice; suggestions: Suggestion[]; onClose: () => void; onSaved: () => void }) {
   const today = new Date().toISOString().slice(0, 10);
-  const source = invoice ?? suggestion;
-  const [form, setForm] = useState({
+  const formFrom = (source: BillingInvoice | Suggestion | undefined) => ({
     reference: source?.reference ?? "", company_subscription_id: source?.company_subscription_id ?? "",
     period_start: source?.period_start ?? "", period_end: source?.period_end ?? "", amount: source?.amount ?? "", currency: source?.currency ?? "USD",
     issued_on: source?.issued_on ?? today, due_on: source?.due_on ?? today, notes: invoice?.notes ?? "",
   });
+  const [suggestion, setSuggestion] = useState<Suggestion | undefined>(invoice ? undefined : suggestions[0]);
+  const [form, setForm] = useState(formFrom(invoice ?? suggestion));
+  const choose = (subscriptionId: string) => {
+    const next = suggestions.find((option) => option.company_subscription_id === subscriptionId);
+    setSuggestion(next);
+    setForm(formFrom(next));
+  };
   const [error, setError] = useState<ApiError | null>(null);
   const fieldError = (key: string) => error?.errors[key]?.[0];
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
@@ -117,6 +126,13 @@ function InvoiceForm({ companyId, invoice, suggestion, onClose, onSaved }: { com
       {error && <Banner tone="error">{error.message}</Banner>}
       {!invoice && suggestion && <Banner tone="info">Suggested from {suggestion.plan_name}: {suggestion.basis}. Change anything that differs from what was agreed.</Banner>}
       <div className="formgrid">
+        {!invoice && suggestions.length > 1 && (
+          <Field label="Product" required full>
+            <select value={suggestion?.company_subscription_id ?? ""} onChange={(event) => choose(event.target.value)}>
+              {suggestions.map((option) => <option key={option.company_subscription_id} value={option.company_subscription_id}>{PRODUCT_LABELS[option.product] ?? option.product} · {option.plan_name}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Reference" required error={fieldError("reference")}><input className="input" value={form.reference} onChange={(event) => set({ reference: event.target.value })} /></Field>
         <Field label="Amount" required error={fieldError("amount")}><input className="input" type="number" min={0} step="0.01" value={form.amount} onChange={(event) => set({ amount: event.target.value })} /></Field>
         <Field label="Currency" required error={fieldError("currency")}><input className="input" maxLength={3} value={form.currency} onChange={(event) => set({ currency: event.target.value.toUpperCase() })} /></Field>

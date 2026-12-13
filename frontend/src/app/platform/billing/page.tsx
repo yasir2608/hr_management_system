@@ -2,14 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { PERIOD_LABELS, StateBadge, priceLabel, type Plan, type Subscription } from "@/components/platform/Billing";
+import { PERIOD_LABELS, PRODUCT_LABELS, StateBadge, agreedPriceLabel, priceLabel, type Plan, type Subscription } from "@/components/platform/Billing";
 import { BillingAccessPanel } from "@/components/platform/BillingAccess";
 import { InvoiceStatus, PaymentLine, type BillingInvoice } from "@/components/platform/BillingInvoices";
 import { Badge, Banner, EmptyState, Field, formatDate, Modal, money, PageHead, Panel, SkeletonPage, Stat, Table, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 
-type Row = { id: string; name: string; status: string; employees: number; subscription: Subscription | null; upcoming: Subscription | null };
-type Overview = { companies: Row[]; totals: { companies: number; with_plan: number; without_plan: number; on_trial: number }; can_manage: boolean };
+type ProductLine = { current: Subscription | null; upcoming: Subscription | null };
+type Row = { id: string; name: string; status: string; employees: number; products: Record<string, ProductLine> };
+type Overview = {
+  companies: Row[]; totals: { companies: number; with_plan: number; without_plan: number; on_trial: number };
+  product_totals: Record<string, number>; can_manage: boolean;
+};
 
 export default function PlatformBillingPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -39,34 +43,47 @@ export default function PlatformBillingPage() {
       {notice && <Banner tone="success">{notice}</Banner>}
       <div className="grid stats">
         <Stat label="Customer companies" value={overview.totals.companies} />
-        <Stat label="With a plan" value={overview.totals.with_plan} />
+        <Stat label="With a plan" value={overview.totals.with_plan} note={Object.entries(PRODUCT_LABELS).filter(([key]) => overview.product_totals[key]).map(([key, label]) => `${label}: ${overview.product_totals[key]}`).join(" · ") || undefined} />
         <Stat label="On trial" value={overview.totals.on_trial} />
         <Stat label="No plan recorded" value={overview.totals.without_plan} />
       </div>
 
-      <Panel title="Subscriptions" subtitle="Open a company to record or change its agreement." bodyless>
-        <Table headers={["Company", "Plan", "Price", "Period", "Next period", "Employees"]}>
-          {overview.companies.map((row) => (
-            <tr key={row.id}>
-              <td><Link href={`/companies/${row.id}`}><strong>{row.name}</strong></Link>{row.status !== "active" && <> <Badge status={row.status} /></>}</td>
-              <td>
-                {row.subscription ? <>{row.subscription.plan_name} <StateBadge state={row.subscription.state} /></> : <span className="muted">No plan</span>}
-                {row.upcoming && <div className="tiny">From {formatDate(row.upcoming.starts_on)}: {row.upcoming.plan_name}</div>}
-              </td>
-              <td>{row.subscription ? priceLabel(row.subscription) : "—"}</td>
-              <td>{row.subscription ? PERIOD_LABELS[row.subscription.billing_period] : "—"}</td>
-              <td>{row.subscription?.next_period_starts ? formatDate(row.subscription.next_period_starts) : "—"}</td>
-              <td>{row.employees}{row.subscription?.employee_limit && <span className="tiny"> of {row.subscription.employee_limit}</span>}</td>
-            </tr>
-          ))}
+      <Panel title="Subscriptions" subtitle="One line per Short product a company takes. Open a company to record or change its agreements." bodyless>
+        <Table headers={["Company", "Product", "Plan", "Price", "Period", "Next period", "Employees"]}>
+          {overview.companies.flatMap((row) => {
+            const lines = Object.keys(PRODUCT_LABELS).filter((product) => row.products[product]);
+            const company = <td rowSpan={Math.max(lines.length, 1)}><Link href={`/companies/${row.id}`}><strong>{row.name}</strong></Link>{row.status !== "active" && <> <Badge status={row.status} /></>}</td>;
+            const employees = <td rowSpan={Math.max(lines.length, 1)}>{row.employees}{row.products.hr?.current?.employee_limit && <span className="tiny"> of {row.products.hr.current.employee_limit}</span>}</td>;
+            if (lines.length === 0) {
+              return [<tr key={row.id}>{company}<td colSpan={5}><span className="muted">No plan</span></td>{employees}</tr>];
+            }
+            return lines.map((product, index) => {
+              const { current, upcoming } = row.products[product];
+              return (
+                <tr key={`${row.id}-${product}`}>
+                  {index === 0 && company}
+                  <td>{PRODUCT_LABELS[product]}</td>
+                  <td>
+                    {current ? <>{current.plan_name} <StateBadge state={current.state} /></> : <span className="muted">No plan yet</span>}
+                    {upcoming && <div className="tiny">From {formatDate(upcoming.starts_on)}: {upcoming.plan_name}</div>}
+                  </td>
+                  <td>{current ? agreedPriceLabel(current) : "—"}</td>
+                  <td>{current ? PERIOD_LABELS[current.billing_period] : "—"}</td>
+                  <td>{current?.next_period_starts ? formatDate(current.next_period_starts) : "—"}</td>
+                  {index === 0 && employees}
+                </tr>
+              );
+            });
+          })}
         </Table>
       </Panel>
 
       <Panel title="Plans" subtitle="The plans Short Teams offers. Agreed prices can differ per customer." right={overview.can_manage && <button className="btn soft" onClick={() => setEditing("new")}>New plan</button>} bodyless={plans.length > 0}>
         {plans.length === 0 ? <EmptyState icon="＄" title="No plans yet">Create the plans you offer before recording subscriptions.</EmptyState> : (
-          <Table headers={["Plan", "List price", "Companies on it", ""]}>
+          <Table headers={["Product", "Plan", "List price", "Companies on it", ""]}>
             {plans.map((plan) => (
               <tr key={plan.id}>
+                <td>{PRODUCT_LABELS[plan.product] ?? plan.product}</td>
                 <td><strong>{plan.name}</strong> {!plan.is_active && <Badge tone="gray" label="Not offered" />}{plan.description && <div className="tiny">{plan.description}</div>}</td>
                 <td>{priceLabel(plan)}</td>
                 <td>{plan.companies ?? 0}</td>
@@ -124,6 +141,7 @@ function AllInvoices() {
 }
 
 function PlanForm({ plan, onClose, onSaved }: { plan?: Plan; onClose: () => void; onSaved: (message: string) => void }) {
+  const [product, setProduct] = useState(plan?.product ?? "hr");
   const [form, setForm] = useState({
     name: plan?.name ?? "", description: plan?.description ?? "", price_basis: plan?.price_basis ?? "per_employee", price: plan?.price ?? "",
     currency: plan?.currency ?? "USD", billing_period: plan?.billing_period ?? "monthly", is_active: plan?.is_active ?? true,
@@ -134,7 +152,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan?: Plan; onClose: () => void
   async function save() {
     setError(null);
     try {
-      await api(plan ? `/platform/billing/plans/${plan.id}` : "/platform/billing/plans", { method: plan ? "PUT" : "POST", noCompany: true, body: { ...form, price: Number(form.price), description: form.description || null } });
+      await api(plan ? `/platform/billing/plans/${plan.id}` : "/platform/billing/plans", { method: plan ? "PUT" : "POST", noCompany: true, body: { ...form, ...(plan ? {} : { product }), price: Number(form.price), description: form.description || null } });
       onSaved(plan ? "Plan updated." : "Plan created.");
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : new ApiError("Could not save.", 0));
@@ -146,6 +164,11 @@ function PlanForm({ plan, onClose, onSaved }: { plan?: Plan; onClose: () => void
       {error && <Banner tone="error">{error.message}</Banner>}
       {plan && <Banner tone="info">Changing the list price does not change prices already agreed with customers.</Banner>}
       <div className="formgrid">
+        <Field label="Product" required hint={plan ? "A plan's product cannot be changed." : undefined} error={fieldError("product")}>
+          <select value={product} disabled={!!plan} onChange={(event) => setProduct(event.target.value)}>
+            {Object.entries(PRODUCT_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </Field>
         <Field label="Name" required error={fieldError("name")}><input className="input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
         <Field label="Charged" required error={fieldError("price_basis")}>
           <select value={form.price_basis} onChange={(event) => setForm({ ...form, price_basis: event.target.value as Plan["price_basis"] })}>
