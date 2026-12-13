@@ -248,7 +248,7 @@ export function ChangeStatusModal({ employee, nextStatuses, onClose, onDone }: P
         {form.status === "ended" && employee.has_account && (
           <label className="checkrow field full">
             <input type="checkbox" checked={form.remove_access} onChange={(event) => setForm({ ...form, remove_access: event.target.checked })} />
-            Also remove their access to M.Y HRMS
+            Also remove their access to Short HR
           </label>
         )}
         {employee.current_status === "ended" && <div className="callout blue field full">Re-hiring starts a new period of employment from this date. The earlier period stays in history.</div>}

@@ -6,10 +6,10 @@ import "./globals.css";
 import "./staff.css";
 
 export const metadata: Metadata = {
-  title: "M.Y HRMS",
+  title: "Short HR",
   description: "HR, attendance, leave and payroll for growing companies.",
   // The staff console sets its own title and icon (app/platform/layout.tsx, app/staff-login/page.tsx).
-  icons: { icon: "/icon-company.svg" },
+  icons: { icon: "/icon-company.svg?v=2" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

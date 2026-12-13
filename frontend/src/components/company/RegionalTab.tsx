@@ -43,7 +43,7 @@ export function RegionalTab() {
 
   return (
     <Form onSubmit={save}>
-      {!data.configured && <Banner tone="info">Confirm these settings yourself. M.Y HRMS does not guess them from your country.</Banner>}
+      {!data.configured && <Banner tone="info">Confirm these settings yourself. Short HR does not guess them from your country.</Banner>}
       {saved && <Banner tone="success">Regional settings saved.</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
       <Panel title="Regional settings" subtitle="Used for attendance times, leave calculations and pay amounts." right={<SubmitButton className="btn primary" busyText="Saving…">Save settings</SubmitButton>}>

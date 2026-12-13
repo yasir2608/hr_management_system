@@ -45,8 +45,8 @@ class AttentionNeeded extends Notification
             ->subject($this->subject())
             ->greeting('Hello')
             ->line(self::safe($this->title))
-            ->line($this->actionRequired ? 'This needs your attention in M.Y HRMS.' : 'There is an update for you in M.Y HRMS.')
-            ->action('Open M.Y HRMS', $this->url())
+            ->line($this->actionRequired ? 'This needs your attention in Short HR.' : 'There is an update for you in Short HR.')
+            ->action('Open Short HR', $this->url())
             ->line('For your privacy, details are only shown after you sign in.');
     }
 

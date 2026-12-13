@@ -110,7 +110,7 @@ export async function api<T = unknown>(path: string, options: Options = {}): Pro
       body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError("We could not reach M.Y HRMS. Check your connection and try again.", 0, "NETWORK");
+    throw new ApiError("We could not reach Short HR. Check your connection and try again.", 0, "NETWORK");
   }
 
   if (!response.ok) throw await toError(response);

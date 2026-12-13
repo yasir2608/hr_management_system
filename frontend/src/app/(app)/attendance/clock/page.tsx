@@ -84,7 +84,7 @@ function ClockPage() {
       {confirmation && <Banner tone={confirmation.tone}>{confirmation.text}</Banner>}
       {status.restriction?.type !== "none" && status.restriction?.message && <div className="callout blue" style={{ marginBottom: 14 }}>{status.restriction.message}</div>}
       {!status.enabled ? (
-        <Panel><EmptyState icon="◷" title="Your company does not record attendance in M.Y HRMS" /></Panel>
+        <Panel><EmptyState icon="◷" title="Your company does not record attendance in Short HR" /></Panel>
       ) : (
         <div className="grid two">
           <Panel title={localDate} subtitle={`${status.timezone} · ${status.shift ? shiftLabel(status.shift) : "No shift set for today"}`} right={status.clocked_in ? <Badge tone="green" label="Clocked in" /> : status.clocked_out_today ? <Badge tone="gray" label="Clocked out" /> : <Badge tone="gray" label="Not clocked in" />}>

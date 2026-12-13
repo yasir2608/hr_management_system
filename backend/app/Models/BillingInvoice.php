@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An invoice M.Y HRMS raised to a customer company for its subscription. Managed in the staff console, so it does
+ * An invoice Short Teams raised to a customer company for its subscription. Managed in the staff console, so it does
  * not use the company scope; queries filter by company explicitly.
  */
 #[Fillable(['company_id', 'company_subscription_id', 'reference', 'period_start', 'period_end', 'amount', 'currency', 'issued_on', 'due_on', 'notes', 'status', 'void_reason', 'voided_at', 'created_by', 'paid_on', 'payment_method', 'payment_reference', 'payment_note', 'payment_recorded_by', 'payment_recorded_at'])]

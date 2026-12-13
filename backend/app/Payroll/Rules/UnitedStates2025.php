@@ -123,7 +123,7 @@ class UnitedStates2025 implements CountryRules
         if ($state === null || $state === '') {
             $result->blocking[] = 'Work state is missing, so state taxes cannot be worked out.';
         } elseif ($rules === null) {
-            $result->warnings[] = 'State taxes for this work state are not supported, so no state income tax or unemployment tax was calculated. Handle them outside M.Y HRMS.';
+            $result->warnings[] = 'State taxes for this work state are not supported, so no state income tax or unemployment tax was calculated. Handle them outside Short HR.';
         } else {
             $sutaRate = $context->employerDetails['suta_rate'] ?? null;
             if (blank($sutaRate)) {
@@ -136,7 +136,7 @@ class UnitedStates2025 implements CountryRules
             }
 
             if ($rules['income_tax'] === null) {
-                $result->warnings[] = "{$rules['name']} state income tax withholding is not supported yet, so it was not calculated. Handle it outside M.Y HRMS.";
+                $result->warnings[] = "{$rules['name']} state income tax withholding is not supported yet, so it was not calculated. Handle it outside Short HR.";
             } elseif ($rules['income_tax'] > 0) {
                 $result->employeeLine('state_income_tax', "{$rules['name']} income tax", Money::times($context->taxablePay, $rules['income_tax']), ($rules['income_tax'] * 100)."% of taxable pay {$money($context->taxablePay)}.");
             } else {

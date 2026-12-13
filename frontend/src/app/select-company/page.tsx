@@ -10,7 +10,7 @@ import type { CompanyChoice } from "@/lib/types";
 const countryNames: Record<string, string> = { PK: "Pakistan", GB: "United Kingdom", US: "United States" };
 
 function blockedReason(company: CompanyChoice) {
-  if (company.company_status !== "active") return "This company account is suspended. Contact M.Y HRMS support.";
+  if (company.company_status !== "active") return "This company account is suspended. Contact Short Teams support.";
   if (company.membership_status !== "active") return "Your access is suspended. Contact the company administrator.";
   return null;
 }

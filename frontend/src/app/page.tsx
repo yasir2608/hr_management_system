@@ -14,5 +14,5 @@ export default function Home() {
     if (status === "authenticated") router.replace("/dashboard");
   }, [status, router]);
 
-  return <PageSpinner label="Loading M.Y HRMS" />;
+  return <PageSpinner label="Loading Short HR" />;
 }

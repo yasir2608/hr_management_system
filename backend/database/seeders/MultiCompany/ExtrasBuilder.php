@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * The rest of a lived-in workspace: onboarding checklists for new starters, profile change
- * requests, invitations, read and unread notifications, and the M.Y HRMS subscription with
+ * requests, invitations, read and unread notifications, and the Short HR subscription with
  * its invoices.
  */
 final class ExtrasBuilder

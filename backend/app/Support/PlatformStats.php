@@ -7,7 +7,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Cross-company counts for the M.Y HRMS staff console. Reads tables directly (no tenant scope)
+ * Cross-company counts for the Short Teams staff console. Reads tables directly (no tenant scope)
  * and only ever returns numbers, never customer records.
  */
 class PlatformStats

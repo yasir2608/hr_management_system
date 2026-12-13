@@ -1,7 +1,7 @@
 /**
  * The product is served on two addresses from one app:
- * - the staff console (M.Y HRMS staff only), e.g. http://admin.localhost:3000 or https://admin.myhrms.com
- * - the company HRMS (customer companies), e.g. http://localhost:3000 or https://app.myhrms.com
+ * - the staff console (Short Teams staff only), e.g. http://admin.localhost:3000 or https://admin.shortteams.com
+ * - the company HRMS (customer companies), e.g. http://localhost:3000 or https://hr.shortteams.com
  *
  * The staff console is recognised by its hostname starting with ADMIN_HOST_PREFIX.
  */

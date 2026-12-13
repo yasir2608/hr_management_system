@@ -55,7 +55,7 @@ class CreateCompany
                 'subject_type' => 'company',
                 'subject_id' => $newCompany->id,
                 'description' => $createdBy?->platform_role !== null
-                    ? 'Company account created by M.Y HRMS operations'
+                    ? 'Company account created by Short Teams operations'
                     : 'Company account created',
                 'properties' => ['primary_admin_user_id' => $user->id],
             ]);

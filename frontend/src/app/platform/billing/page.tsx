@@ -35,7 +35,7 @@ export default function PlatformBillingPage() {
 
   return (
     <>
-      <PageHead eyebrow="Staff console" title="Billing" subtitle="Plans and each customer's agreed subscription. This is M.Y HRMS billing, separate from customers' payroll and contractor invoices." />
+      <PageHead eyebrow="Staff console" title="Billing" subtitle="Plans and each customer's agreed subscription. This is Short Teams billing, separate from customers' payroll and contractor invoices." />
       {notice && <Banner tone="success">{notice}</Banner>}
       <div className="grid stats">
         <Stat label="Customer companies" value={overview.totals.companies} />
@@ -62,7 +62,7 @@ export default function PlatformBillingPage() {
         </Table>
       </Panel>
 
-      <Panel title="Plans" subtitle="The plans M.Y HRMS offers. Agreed prices can differ per customer." right={overview.can_manage && <button className="btn soft" onClick={() => setEditing("new")}>New plan</button>} bodyless={plans.length > 0}>
+      <Panel title="Plans" subtitle="The plans Short Teams offers. Agreed prices can differ per customer." right={overview.can_manage && <button className="btn soft" onClick={() => setEditing("new")}>New plan</button>} bodyless={plans.length > 0}>
         {plans.length === 0 ? <EmptyState icon="＄" title="No plans yet">Create the plans you offer before recording subscriptions.</EmptyState> : (
           <Table headers={["Plan", "List price", "Companies on it", ""]}>
             {plans.map((plan) => (
@@ -85,7 +85,7 @@ export default function PlatformBillingPage() {
 
 const INVOICE_FILTERS = [{ key: "", label: "All" }, { key: "issued", label: "Issued" }, { key: "overdue", label: "Overdue" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }];
 
-/** Every invoice M.Y HRMS has raised, newest first, with outstanding totals. Created on each company's page. */
+/** Every invoice Short Teams has raised, newest first, with outstanding totals. Created on each company's page. */
 function AllInvoices() {
   const [status, setStatus] = useState("");
   const [data, setData] = useState<{ data: BillingInvoice[]; totals: { outstanding: Record<string, string>; overdue_count: number; paid_this_month: Record<string, string> } } | null>(null);

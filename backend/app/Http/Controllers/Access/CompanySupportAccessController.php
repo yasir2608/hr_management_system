@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The company's view of M.Y HRMS support access: who, why, until when, and a way to end it.
+ * The company's view of Short Teams support access: who, why, until when, and a way to end it.
  */
 class CompanySupportAccessController extends Controller
 {
@@ -39,6 +39,6 @@ class CompanySupportAccessController extends Controller
             Activity::record('support.access_revoked', 'Support access ended by the company', $grant);
         }
 
-        return response()->json(['message' => 'Support access ended. M.Y HRMS support can no longer see your company.']);
+        return response()->json(['message' => 'Support access ended. Short Teams support can no longer see your company.']);
     }
 }

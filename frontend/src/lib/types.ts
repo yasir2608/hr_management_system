@@ -5,7 +5,7 @@ export type CompanyChoice = {
   can_enter: boolean;
   membership_status: "active" | "suspended" | "support";
   company_status: "active" | "suspended";
-  /** Set when an M.Y HRMS staff member views the company through a support grant. */
+  /** Set when a Short Teams staff member views the company through a support grant. */
   support_access_until: string | null;
 };
 

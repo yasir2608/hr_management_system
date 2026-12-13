@@ -42,17 +42,17 @@ function BillingPage() {
 
   return (
     <>
-      <PageHead eyebrow="Administration" title="Billing" subtitle={`Your ${billing.company} subscription to M.Y HRMS. Payments are made outside the product; contact M.Y HRMS if something looks wrong.`} />
+      <PageHead eyebrow="Administration" title="Billing" subtitle={`Your ${billing.company} subscription to Short HR. Payments are made outside the product; contact Short Teams if something looks wrong.`} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginBottom: 16 }}>
         <Stat label="Plan" value={billing.current?.plan_name ?? "No plan recorded"} />
         <Stat label="Outstanding" value={outstanding} />
         <Stat label="Overdue invoices" value={billing.totals.overdue_count} good={billing.totals.overdue_count === 0} />
       </div>
       {billing.current ? <AgreementPanel title="Current plan" agreement={billing.current} employees={billing.employees} /> : (
-        <Panel title="Current plan"><EmptyState icon="▤" title="No plan recorded yet">M.Y HRMS has not recorded an agreement for your company.</EmptyState></Panel>
+        <Panel title="Current plan"><EmptyState icon="▤" title="No plan recorded yet">Short Teams has not recorded an agreement for your company.</EmptyState></Panel>
       )}
       {billing.upcoming && <AgreementPanel title="Upcoming plan" agreement={billing.upcoming} employees={billing.employees} />}
-      <Panel title="Invoices" subtitle="Invoices from M.Y HRMS for your subscription. Not payroll, and not contractor invoices." bodyless={billing.invoices.length > 0}>
+      <Panel title="Invoices" subtitle="Invoices from Short Teams for your subscription. Not payroll, and not contractor invoices." bodyless={billing.invoices.length > 0}>
         {billing.invoices.length === 0 ? <EmptyState icon="▤" title="No invoices yet" /> : (
           <Table headers={["Reference", "Period", "Amount", "Issued", "Due", "Status"]}>
             {billing.invoices.map((invoice) => (

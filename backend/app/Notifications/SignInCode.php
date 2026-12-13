@@ -24,7 +24,7 @@ class SignInCode extends Notification
     {
         // The code is in the body only, never the subject, so it does not show in previews.
         return (new MailMessage)
-            ->subject('Your M.Y HRMS sign-in code')
+            ->subject('Your Short HR sign-in code')
             ->line("Your sign-in code is: {$this->code}")
             ->line('It expires in 10 minutes. If you did not try to sign in, reset your password.');
     }

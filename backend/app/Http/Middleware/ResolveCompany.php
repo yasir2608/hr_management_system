@@ -67,7 +67,7 @@ class ResolveCompany
         }
 
         if (! $membership->company->isActive()) {
-            return $this->deny('This company account is suspended. Contact M.Y HRMS support.', 'COMPANY_SUSPENDED', 403);
+            return $this->deny('This company account is suspended. Contact Short Teams support.', 'COMPANY_SUSPENDED', 403);
         }
 
         // Permissions are read fresh for every request, so role changes apply immediately.
@@ -99,7 +99,7 @@ class ResolveCompany
                 'action' => 'support.viewed',
                 'subject_type' => 'support_access_grant',
                 'subject_id' => $grant->id,
-                'description' => 'M.Y HRMS support viewed '.$request->path(),
+                'description' => 'Short Teams support viewed '.$request->path(),
                 'properties' => ['path' => $request->path(), 'reason' => $grant->reason],
                 'ip_address' => $request->ip(),
                 'user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),

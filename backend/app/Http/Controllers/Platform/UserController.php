@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * M.Y HRMS staff look up customer users across companies. Ops staff can reset two-step sign-in and lock or unlock sign-in.
+ * Short Teams staff look up customer users across companies. Ops staff can reset two-step sign-in and lock or unlock sign-in.
  */
 class UserController extends Controller
 {

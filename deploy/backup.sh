@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# M.Y HRMS: back up the database, uploaded files and the backend .env (which holds APP_KEY; without it the
+# Short HR: back up the database, uploaded files and the backend .env (which holds APP_KEY; without it the
 # encrypted payroll, tax and bank data in a restored database cannot be read).
 #
 # Runs nightly from /etc/cron.d/hrms and before migrations in deploy.sh. Keeps KEEP_DAYS days locally.

@@ -65,12 +65,12 @@ class LoginController extends Controller
         if ($portal === 'staff' && $user->platform_role === null) {
             LoginAttempt::record($request, $email, $user, LoginAttempt::REASON_WRONG_PORTAL);
 
-            return $this->fail('This sign-in is only for M.Y HRMS staff. Sign in to your company at '.config('app.frontend_url').'.', 'NOT_STAFF', 403);
+            return $this->fail('This sign-in is only for Short Teams staff. Sign in to your company at '.config('app.frontend_url').'.', 'NOT_STAFF', 403);
         }
         if ($portal === 'company' && $user->platform_role !== null) {
             LoginAttempt::record($request, $email, $user, LoginAttempt::REASON_WRONG_PORTAL);
 
-            return $this->fail('M.Y HRMS staff sign in at the staff console: '.config('app.admin_url').'.', 'USE_STAFF_CONSOLE', 403);
+            return $this->fail('Short Teams staff sign in at the staff console: '.config('app.admin_url').'.', 'USE_STAFF_CONSOLE', 403);
         }
 
         if (SsoController::enabledFor($user->email)?->is_enforced) {

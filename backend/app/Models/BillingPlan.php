@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A plan M.Y HRMS offers to customers. Platform-wide: not tied to a company.
+ * A plan Short Teams offers to customers. Platform-wide: not tied to a company.
  */
 #[Fillable(['name', 'description', 'price_basis', 'price', 'currency', 'billing_period', 'is_active'])]
 class BillingPlan extends Model

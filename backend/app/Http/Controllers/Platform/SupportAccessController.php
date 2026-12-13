@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * M.Y HRMS staff open time-limited, read-only access to a customer company, giving a reason.
+ * Short Teams staff open time-limited, read-only access to a customer company, giving a reason.
  */
 class SupportAccessController extends Controller
 {
@@ -50,7 +50,7 @@ class SupportAccessController extends Controller
             'expires_at' => now()->addMinutes($data['minutes']),
         ]);
 
-        $this->log($grant, 'support.access_started', "M.Y HRMS support ({$request->user()->name}) opened read-only access", $request);
+        $this->log($grant, 'support.access_started', "Short Teams support ({$request->user()->name}) opened read-only access", $request);
 
         return response()->json([
             'id' => $grant->id,
@@ -66,7 +66,7 @@ class SupportAccessController extends Controller
 
         if ($grant->isActive()) {
             $grant->forceFill(['revoked_at' => now(), 'revoked_by' => $request->user()->id])->save();
-            $this->log($grant, 'support.access_ended', 'M.Y HRMS support ended their access', $request);
+            $this->log($grant, 'support.access_ended', 'Short Teams support ended their access', $request);
         }
 
         return response()->json(['message' => 'Support access ended.']);

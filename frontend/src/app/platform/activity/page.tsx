@@ -37,7 +37,7 @@ export default function PlatformActivityPage() {
       <PageHead
         eyebrow="Staff console"
         title="Platform activity"
-        subtitle="Everything M.Y HRMS staff have done across customer companies. Entries cannot be edited or removed."
+        subtitle="Everything Short Teams staff have done across customer companies. Entries cannot be edited or removed."
         actions={<Button className="btn" onClick={() => download("/platform/activity/export", filters)}>Export CSV</Button>}
       />
       <Panel

@@ -69,7 +69,7 @@ class CreateCompanyAccountTest extends TestCase
 
         $admin = User::query()->where('email', 'sarah@northstar.example')->firstOrFail();
         Notification::assertSentTo($admin, ResetPassword::class);
-        $this->assertDatabaseHas('activity_log', ['actor_user_id' => $ops->id, 'action' => 'company.created', 'description' => 'Company account created by M.Y HRMS operations']);
+        $this->assertDatabaseHas('activity_log', ['actor_user_id' => $ops->id, 'action' => 'company.created', 'description' => 'Company account created by Short Teams operations']);
     }
 
     public function test_operations_staff_can_add_a_company_to_an_existing_user(): void

@@ -53,7 +53,7 @@ class CompanyStatusController extends Controller
             'action' => $action,
             'subject_type' => 'company',
             'subject_id' => $company->id,
-            'description' => "Company account {$verb} by M.Y HRMS operations",
+            'description' => "Company account {$verb} by Short Teams operations",
             'properties' => ['reason' => $reason],
             'ip_address' => $request->ip(),
         ]);

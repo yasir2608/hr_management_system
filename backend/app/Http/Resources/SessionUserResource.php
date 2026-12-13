@@ -46,7 +46,7 @@ class SessionUserResource extends JsonResource
     }
 
     /**
-     * Companies an M.Y HRMS staff member can currently view through an active support grant.
+     * Companies a Short Teams staff member can currently view through an active support grant.
      *
      * @param  list<string>  $memberCompanyIds
      * @return list<array<string, mixed>>

@@ -1,17 +1,18 @@
-# M.Y HRMS: production server setup
+# Short HR: production server setup
 
 One Linux server runs everything: Nginx, PHP-FPM (Laravel API), MySQL, the Next.js frontend, the queue worker
 and the scheduler.
 
 ```
-            https://app.example.com   ┐
-            https://admin.example.com ┴─> Nginx ─> Next.js (127.0.0.1:3000, Supervisor)
-            https://api.example.com   ───> Nginx ─> PHP-FPM ─> Laravel ─> MySQL
-                                                    queue worker (Supervisor), scheduler (cron)
+            https://hr.shortteams.com    ┐
+            https://admin.shortteams.com ┴─> Nginx ─> Next.js (127.0.0.1:3000, Supervisor)
+            https://api.shortteams.com   ───> Nginx ─> PHP-FPM ─> Laravel ─> MySQL
+                                                       queue worker (Supervisor), scheduler (cron)
 ```
 
-Replace `example.com` everywhere with your domain. The staff console's address **must start with `admin.`**,
-because the app tells the two portals apart by hostname.
+The product runs on `shortteams.com`: the company HRMS on `hr.`, the staff console on `admin.` and the API on
+`api.`. The staff console's address **must start with `admin.`**, because the app tells the two portals apart by
+hostname.
 
 | File | Goes to |
 |---|---|
@@ -30,7 +31,7 @@ because the app tells the two portals apart by hostname.
 
 - **Server:** Ubuntu 24.04 LTS, at least 2 vCPU, 4 GB RAM and 40 GB disk (the Next.js build needs the memory).
   Any provider works, for example DigitalOcean, Hetzner, Linode or AWS Lightsail.
-- **DNS:** create three `A` records pointing to the server's IP: `api`, `app` and `admin`.
+- **DNS:** create three `A` records on shortteams.com pointing to the server's IP: `api`, `hr` and `admin`.
 - Sign in as a sudo user (not root) with an SSH key, and turn off password login over SSH.
 
 ## 2. Packages
@@ -133,10 +134,10 @@ sudo -u www-data php artisan optimize
 Create your first staff-console user (you will be asked for the password):
 
 ```bash
-sudo -u www-data php artisan platform:create-staff you@yourdomain.com "Your Name" --billing
+sudo -u www-data php artisan platform:create-staff you@shortteams.com "Your Name" --billing
 ```
 
-Customer companies sign up themselves at `https://app.example.com/register`.
+Customer companies sign up themselves at `https://hr.shortteams.com/register`.
 
 ## 7. Frontend
 
@@ -160,7 +161,7 @@ sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 
 # Free Let's Encrypt certificates; certbot adds HTTPS and the HTTP -> HTTPS redirect, and renews automatically.
-sudo certbot --nginx -d api.example.com -d app.example.com -d admin.example.com --redirect
+sudo certbot --nginx -d api.shortteams.com -d hr.shortteams.com -d admin.shortteams.com --redirect
 ```
 
 ## 9. Background processes and scheduler
@@ -179,9 +180,9 @@ The scheduler runs: future-dated employee changes (00:15), the retention purge o
 
 ## 10. Check it works
 
-- `https://api.example.com/up` shows a green "Application up" page.
-- `https://app.example.com/register` creates a company; the invitation and password-reset emails arrive.
-- `https://admin.example.com/login` signs in the staff user from step 6.
+- `https://api.shortteams.com/up` shows a green "Application up" page.
+- `https://hr.shortteams.com/register` creates a company; the invitation and password-reset emails arrive.
+- `https://admin.shortteams.com/login` signs in the staff user from step 6.
 - `sudo -u www-data php /var/www/hrms/backend/artisan employees:purge-expired-data --dry-run` runs without errors.
 - `sudo /var/www/hrms/deploy/backup.sh` writes a backup to `/var/backups/hrms`.
 
@@ -214,4 +215,4 @@ tar -xzf files.tar.gz -C /tmp/restore-test
 - [ ] MySQL not reachable from outside
 - [ ] Mail domain verified with SPF and DKIM
 - [ ] Off-site backups running and a restore tested
-- [ ] Uptime monitoring on `https://api.example.com/up` and `https://app.example.com/login`
+- [ ] Uptime monitoring on `https://api.shortteams.com/up` and `https://hr.shortteams.com/login`

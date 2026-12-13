@@ -27,7 +27,7 @@ export function ManageUserModal({ user, roles, onClose, onChanged }: { user: Use
         <div className="row">
           <div>
             <strong>{user.email}</strong>
-            <div className="tiny">Changes apply the next time {user.name.split(" ")[0]} does anything in M.Y HRMS.</div>
+            <div className="tiny">Changes apply the next time {user.name.split(" ")[0]} does anything in Short HR.</div>
           </div>
           <Badge status={user.status} />
         </div>

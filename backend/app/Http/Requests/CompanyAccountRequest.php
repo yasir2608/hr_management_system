@@ -43,7 +43,7 @@ class CompanyAccountRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'admin.email.unique' => 'An account already uses this email. Sign in instead, or ask M.Y HRMS to add a company to your account.',
+            'admin.email.unique' => 'An account already uses this email. Sign in instead, or ask Short Teams to add a company to your account.',
             'company.country_code.in' => 'Choose Pakistan, the United Kingdom or the United States.',
         ];
     }

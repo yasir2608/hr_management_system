@@ -77,7 +77,7 @@ class Notifier
             $user->notify(new AttentionNeeded(
                 ($reminder ? 'Reminder: ' : '').$notification->title,
                 $notification->link,
-                (string) (app(CurrentCompany::class)->get()?->name ?? 'M.Y HRMS'),
+                (string) (app(CurrentCompany::class)->get()?->name ?? 'Short HR'),
                 $notification->action_required,
             ));
             $notification->forceFill(['emailed_at' => now()])->save();

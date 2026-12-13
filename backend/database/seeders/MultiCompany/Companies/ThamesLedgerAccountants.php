@@ -12,7 +12,7 @@ use Database\Seeders\MultiCompany\Holidays;
  * starting in April with a 2025 and a 2026 policy version, exam leave, attendance switched off
  * (no clock-in pages), one person who is both HR and payroll administrator, an outside auditor
  * with a read-only custom role, monthly payroll on the 25th with a second review, a retiree,
- * a three-level reporting line, and an overdue M.Y HRMS invoice.
+ * a three-level reporting line, and an overdue Short HR invoice.
  */
 final class ThamesLedgerAccountants
 {
