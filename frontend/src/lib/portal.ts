@@ -17,7 +17,7 @@ export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:300
 export const STAFF_PATHS = ["/overview", "/companies", "/users", "/support", "/activity", "/health", "/billing"];
 
 /** Company sign-up and joining pages that only make sense on the company address. */
-export const COMPANY_ONLY_PATHS = ["/register", "/accept-invitation", "/select-company"];
+export const COMPANY_ONLY_PATHS = ["/register", "/accept-invitation", "/select-company", "/oauth"];
 
 export function portalForHost(hostname: string): Portal {
   return hostname.startsWith(ADMIN_HOST_PREFIX) ? "staff" : "company";
