@@ -6,6 +6,7 @@ use App\Access\InviteUser;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyUser;
 use App\Models\Invitation;
+use App\Models\ProductAccess;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Activity;
@@ -104,6 +105,9 @@ class UserAccessController extends Controller
         DB::transaction(function () use ($membership, $request): void {
             $membership->forceFill(['status' => CompanyUser::STATUS_REMOVED, 'removed_at' => now()])->save();
             RoleAssignment::query()->active()->where('company_user_id', $membership->id)
+                ->update(['revoked_at' => now(), 'revoked_by' => $request->user()->id]);
+            // Removed from the company means removed from every Short product too.
+            ProductAccess::query()->active()->where('company_user_id', $membership->id)
                 ->update(['revoked_at' => now(), 'revoked_by' => $request->user()->id]);
         });
 

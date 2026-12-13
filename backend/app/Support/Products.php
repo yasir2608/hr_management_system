@@ -20,6 +20,9 @@ final class Products
         self::MESSAGES => 'Short Messaging',
     ];
 
+    /** Products where each person is given access (every member uses Short HR). */
+    public const PER_PERSON = [self::TICKETS, self::MESSAGES];
+
     /**
      * @return list<string>
      */
