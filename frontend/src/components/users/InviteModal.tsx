@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Banner, Field, Modal, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 type Option = { id: string; name: string };
 type EmployeeOption = { id: string; first_name: string; last_name: string };
@@ -21,15 +22,19 @@ export function ScopePicker({
   const [teams, setTeams] = useState<Option[]>([]);
   const [locations, setLocations] = useState<Option[]>([]);
   const [managers, setManagers] = useState<Option[]>([]);
+  // Teams, locations and reporting lines are Short HR records: without Short HR, access always covers the whole company.
+  const hasHr = useAuth().company?.has_hr ?? true;
 
   useEffect(() => {
+    if (!hasHr) return;
     api<{ data: Option[] }>("/teams").then((result) => setTeams(result.data)).catch(() => undefined);
     api<{ data: Option[] }>("/locations").then((result) => setLocations(result.data)).catch(() => undefined);
     api<{ data: EmployeeOption[] }>("/employees", { query: { per_page: 200 } })
       .then((result) => setManagers(result.data.map((employee) => ({ id: employee.id, name: `${employee.first_name} ${employee.last_name}` }))))
       .catch(() => undefined);
-  }, []);
+  }, [hasHr]);
 
+  if (!hasHr) return null;
   const options = { team: teams, location: locations, reporting_line: managers }[scopeType] ?? [];
 
   return (

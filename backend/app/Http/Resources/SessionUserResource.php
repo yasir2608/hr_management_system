@@ -34,15 +34,18 @@ class SessionUserResource extends JsonResource
             'email' => $this->email,
             'platform_role' => $this->platform_role,
             'companies' => $memberships->toBase()->map(function (CompanyUser $membership): array {
-                $hasHr = $membership->company->canUse(Products::HR);
+                $products = $membership->company->productsInUse();
 
                 return [
                     'id' => $membership->company->id,
                     'name' => $membership->company->name,
                     'country_code' => $membership->company->country_code,
-                    // A company can be listed but not entered; the picker explains why.
-                    'can_enter' => $membership->isActive() && $membership->company->isActive() && $hasHr,
-                    'has_hr' => $hasHr,
+                    // A company can be listed but not entered; the picker explains why. Entering opens the shared
+                    // account pages (people, products, billing) whatever products the company has; each product's
+                    // pages are open only when the company may use it (products).
+                    'can_enter' => $membership->isActive() && $membership->company->isActive(),
+                    'has_hr' => in_array(Products::HR, $products, true),
+                    'products' => $products,
                     'membership_status' => $membership->status,
                     'company_status' => $membership->company->status,
                     'support_access_until' => null,
@@ -69,14 +72,15 @@ class SessionUserResource extends JsonResource
             ->get()
             ->unique('company_id')
             ->map(function (SupportAccessGrant $grant): array {
-                $hasHr = $grant->company->canUse(Products::HR);
+                $products = $grant->company->productsInUse();
 
                 return [
                     'id' => $grant->company->id,
                     'name' => $grant->company->name,
                     'country_code' => $grant->company->country_code,
-                    'can_enter' => $hasHr,
-                    'has_hr' => $hasHr,
+                    'can_enter' => true,
+                    'has_hr' => in_array(Products::HR, $products, true),
+                    'products' => $products,
                     'membership_status' => 'support',
                     'company_status' => $grant->company->status,
                     'support_access_until' => $grant->expires_at,

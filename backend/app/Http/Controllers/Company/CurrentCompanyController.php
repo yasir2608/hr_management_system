@@ -25,6 +25,8 @@ class CurrentCompanyController extends Controller
             'country_code' => $company->country_code,
             // Decides which payroll setup and reports the app offers.
             'payroll_countries' => CompanyPayrollCountry::codes(),
+            // The Short products the company may use; HR pages are open only when it includes hr.
+            'products' => $company->productsInUse(),
             'roles' => $access->roleKeys(),
             'permissions' => $access->permissions()->values(),
         ]);

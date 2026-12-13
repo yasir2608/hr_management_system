@@ -27,11 +27,11 @@ type AuthState = {
   reloadAccess: () => Promise<void>;
 };
 
-export type CompanyAccess = { id: string; name: string; payroll_countries: string[]; roles: string[]; permissions: string[] };
+export type CompanyAccess = { id: string; name: string; payroll_countries: string[]; products: string[]; roles: string[]; permissions: string[] };
 
 const AuthContext = createContext<AuthState | null>(null);
 
-const COMPANY_ACCESS_CODES = ["COMPANY_ACCESS_DENIED", "MEMBERSHIP_SUSPENDED", "COMPANY_SUSPENDED", "COMPANY_REQUIRED", "PRODUCT_NOT_SUBSCRIBED"];
+const COMPANY_ACCESS_CODES = ["COMPANY_ACCESS_DENIED", "MEMBERSHIP_SUSPENDED", "COMPANY_SUSPENDED", "COMPANY_REQUIRED"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
@@ -85,6 +85,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
           resetToGuest();
+          return;
+        }
+        // A Short HR page was refused because the company no longer has Short HR: stay in the company and reload
+        // its products, so the shell shows only the shared account pages.
+        if (error.code === "PRODUCT_NOT_SUBSCRIBED") {
+          void refresh();
           return;
         }
         // Access to the open company was refused (removed, suspended, or a tampered id):

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banner, Field, Button } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -12,12 +12,21 @@ import { COUNTRIES } from "@/lib/countries";
 export default function RegisterPage() {
   const { refresh } = useAuth();
   const router = useRouter();
-  const [company, setCompany] = useState({ name: "", legal_name: "", country_code: "", contact_email: "", phone: "" });
+  const [company, setCompany] = useState({ name: "", legal_name: "", country_code: "", contact_email: "", phone: "", started_with: "hr" });
   const [admin, setAdmin] = useState({ name: "", email: "", password: "", password_confirmation: "" });
   const [error, setError] = useState<ApiError | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const fieldError = (key: string) => error?.errors[key]?.[0];
+  const ticketing = company.started_with === "tickets";
+
+  // Other Short products send people here with ?product=tickets to sign up for that product only.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("product") === "tickets") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the address
+      setCompany((current) => ({ ...current, started_with: "tickets" }));
+    }
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -41,7 +50,7 @@ export default function RegisterPage() {
         <div className="authhead">
           <div className="logo" style={{ margin: "auto" }}>✦</div>
           <h2>Set up a company workspace</h2>
-          <div className="tiny">You will be the primary administrator. Payroll and other settings come later.</div>
+          <div className="tiny">{ticketing ? "You will be the primary administrator. Your company starts with Short Ticketing; Short HR can be added later." : "You will be the primary administrator. Payroll and other settings come later."}</div>
         </div>
         {error && <Banner tone="error">{error.message}</Banner>}
         <div className="sectiontitle">Company</div>
@@ -52,10 +61,16 @@ export default function RegisterPage() {
           <Field label="Legal name" optional error={fieldError("company.legal_name")}>
             <input className="input" value={company.legal_name} onChange={(event) => setCompany({ ...company, legal_name: event.target.value })} />
           </Field>
-          <Field label="Main country" required error={fieldError("company.country_code")} hint="Where the company is based. Payroll countries are chosen separately.">
+          <Field label="Main country" required error={fieldError("company.country_code")} hint={ticketing ? "Where the company is based." : "Where the company is based. Payroll countries are chosen separately."}>
             <select value={company.country_code} onChange={(event) => setCompany({ ...company, country_code: event.target.value })}>
               <option value="">Choose a country</option>
               {COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Start with" required error={fieldError("company.started_with")} hint="Each Short product has its own plan. You can add the other one later.">
+            <select value={company.started_with} onChange={(event) => setCompany({ ...company, started_with: event.target.value })}>
+              <option value="hr">Short HR</option>
+              <option value="tickets">Short Ticketing</option>
             </select>
           </Field>
           <Field label="Company contact email" optional error={fieldError("company.contact_email")}>

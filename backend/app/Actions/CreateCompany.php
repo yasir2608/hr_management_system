@@ -6,7 +6,9 @@ use App\Events\CompanyCreated;
 use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\CompanyUser;
+use App\Models\ProductAccess;
 use App\Models\User;
+use App\Support\Products;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -18,7 +20,7 @@ use Illuminate\Support\Str;
 class CreateCompany
 {
     /**
-     * @param  array{name: string, legal_name?: ?string, country_code: string, contact_email?: ?string, phone?: ?string}  $company
+     * @param  array{name: string, legal_name?: ?string, country_code: string, contact_email?: ?string, phone?: ?string, started_with?: string}  $company
      * @param  array{name: string, email: string, password?: ?string}  $admin
      * @return array{company: Company, admin: User, admin_is_new: bool}
      */
@@ -39,6 +41,7 @@ class CreateCompany
                 ...$company,
                 'country_code' => strtoupper($company['country_code']),
                 'status' => Company::STATUS_ACTIVE,
+                'started_with' => $company['started_with'] ?? Products::HR,
             ]);
 
             $membership = CompanyUser::query()->create([
@@ -47,6 +50,14 @@ class CreateCompany
                 'status' => CompanyUser::STATUS_ACTIVE,
                 'joined_at' => now(),
             ]);
+
+            // A company that starts with a product given per person (Ticketing) gives its administrator access to it.
+            if (in_array($newCompany->started_with, Products::PER_PERSON, true)) {
+                ProductAccess::query()->create([
+                    'company_id' => $newCompany->id, 'company_user_id' => $membership->id, 'product' => $newCompany->started_with,
+                    'granted_by' => $createdBy?->id ?? $user->id,
+                ]);
+            }
 
             ActivityLog::query()->create([
                 'company_id' => $newCompany->id,
@@ -57,7 +68,7 @@ class CreateCompany
                 'description' => $createdBy?->platform_role !== null
                     ? 'Company account created by Short Teams operations'
                     : 'Company account created',
-                'properties' => ['primary_admin_user_id' => $user->id],
+                'properties' => ['primary_admin_user_id' => $user->id, 'started_with' => $newCompany->started_with],
             ]);
 
             CompanyCreated::dispatch($newCompany, $membership);

@@ -8,6 +8,8 @@ export type NavItem = {
   children?: NavItem[];
   /** Extra path prefixes that count as being inside this item. */
   matches?: string[];
+  /** A shared account page (people, products, billing), open even when the company does not have Short HR. */
+  shared?: boolean;
 };
 export type NavGroup = { label: string; items: NavItem[] };
 
@@ -64,16 +66,16 @@ export const navGroups: NavGroup[] = [
     label: "Administration",
     items: [
       {
-        href: "/settings/company", label: "Company setup", icon: "⚙", permissions: ["company.settings.view", "company.settings.manage"],
-        children: [{ href: "/settings/sign-in", label: "Sign-in controls", icon: "⌑", permissions: ["company.settings.manage"] }],
+        href: "/settings/company", label: "Company setup", icon: "⚙", permissions: ["company.settings.view", "company.settings.manage"], shared: true,
+        children: [{ href: "/settings/sign-in", label: "Sign-in controls", icon: "⌑", permissions: ["company.settings.manage"], shared: true }],
       },
       {
-        href: "/settings/roles", label: "Roles & permissions", icon: "♧", permissions: ["users.view", "users.manage", "roles.manage"],
-        children: [{ href: "/settings/users", label: "Users", icon: "♙", permissions: ["users.view", "users.manage"] }],
+        href: "/settings/roles", label: "Roles & permissions", icon: "♧", permissions: ["users.view", "users.manage", "roles.manage"], shared: true,
+        children: [{ href: "/settings/users", label: "Users", icon: "♙", permissions: ["users.view", "users.manage"], shared: true }],
       },
-      { href: "/settings/products", label: "Products", icon: "◫", permissions: ["company.settings.manage"] },
-      { href: "/settings/billing", label: "Billing", icon: "▤", permissions: ["company.settings.manage"] },
-      { href: "/settings/activity", label: "Activity history", icon: "◷", permissions: ["activity.view"] },
+      { href: "/settings/products", label: "Products", icon: "◫", permissions: ["company.settings.manage"], shared: true },
+      { href: "/settings/billing", label: "Billing", icon: "▤", permissions: ["company.settings.manage"], shared: true },
+      { href: "/settings/activity", label: "Activity history", icon: "◷", permissions: ["activity.view"], shared: true },
     ],
   },
 ];

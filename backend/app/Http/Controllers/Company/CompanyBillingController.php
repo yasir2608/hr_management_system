@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The company's own Short HR subscription, as its administrators see it: the agreement in force, any upcoming one,
- * and the invoices raised to the company. Read only, always limited to the current company, and without the
+ * The company's own Short subscriptions, as its administrators see them: for each product the agreement in force and
+ * any upcoming one (current and upcoming keep Short HR's), and the invoices raised to the company. Read only, always limited to the current company, and without the
  * internal notes operations keep (agreement notes, invoice notes, void reasons, payment notes, who recorded what).
  * Void invoices are left out.
  */
@@ -24,11 +24,22 @@ class CompanyBillingController extends Controller
         $company = $currentCompany->require();
         $today = CarbonImmutable::today();
 
-        $subscriptions = CompanySubscription::query()->where('company_id', $company->id)->forProduct(Products::HR)
+        $byProduct = CompanySubscription::query()->where('company_id', $company->id)
             ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today->toDateString()))
-            ->orderBy('starts_on')->get();
-        $current = $subscriptions->first(fn (CompanySubscription $subscription): bool => ! $subscription->starts_on->gt($today));
-        $upcoming = $subscriptions->first(fn (CompanySubscription $subscription): bool => $subscription->starts_on->gt($today));
+            ->orderBy('starts_on')->get()->groupBy('product');
+        $agreements = collect(Products::OFFERED)->map(function (string $product) use ($byProduct, $today): ?array {
+            $list = $byProduct->get($product, collect());
+            $current = $list->first(fn (CompanySubscription $subscription): bool => ! $subscription->starts_on->gt($today));
+            $upcoming = $list->first(fn (CompanySubscription $subscription): bool => $subscription->starts_on->gt($today));
+
+            return $current || $upcoming ? [
+                'product' => $product,
+                'name' => Products::ALL[$product],
+                'current' => $current ? $this->agreement($current, $today) : null,
+                'upcoming' => $upcoming ? $this->agreement($upcoming, $today) : null,
+            ] : null;
+        })->filter()->values();
+        $hr = $agreements->firstWhere('product', Products::HR);
 
         $invoices = BillingInvoice::query()->where('company_id', $company->id)->where('status', '!=', BillingInvoice::VOID)
             ->orderByDesc('issued_on')->orderByDesc('reference')->get();
@@ -36,8 +47,9 @@ class CompanyBillingController extends Controller
 
         return response()->json([
             'company' => $company->name,
-            'current' => $current ? $this->agreement($current, $today) : null,
-            'upcoming' => $upcoming ? $this->agreement($upcoming, $today) : null,
+            'current' => $hr['current'] ?? null,
+            'upcoming' => $hr['upcoming'] ?? null,
+            'agreements' => $agreements,
             'employees' => Employee::query()->where('current_status', '!=', Employee::STATUS_ENDED)->count(),
             'invoices' => $invoices->map(fn (BillingInvoice $invoice): array => [
                 'id' => $invoice->id,
@@ -66,7 +78,8 @@ class CompanyBillingController extends Controller
     private function agreement(CompanySubscription $subscription, CarbonImmutable $today): array
     {
         return [
-            ...$subscription->only(['plan_name', 'price_basis', 'price', 'currency', 'billing_period', 'employee_limit']),
+            ...$subscription->only(['plan_name', 'price_basis', 'price', 'discount_percent', 'currency', 'billing_period', 'employee_limit']),
+            'net_price' => $subscription->netPrice(),
             'state' => $subscription->stateOn($today),
             'starts_on' => $subscription->starts_on->toDateString(),
             'ends_on' => $subscription->ends_on?->toDateString(),
