@@ -156,7 +156,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/support-access/{grant}/end', [SupportAccessController::class, 'end']);
     });
 
+    // Company billing stays open whichever Short products the company has, so an owner can always see plans and invoices.
     Route::middleware('company')->group(function (): void {
+        // The company's own plan and invoices: company administrators only.
+        Route::get('/company/billing', [CompanyBillingController::class, 'show'])->middleware('permission:company.settings.manage');
+    });
+
+    // Short HR itself: only for companies that may use Short HR (Company::canUse).
+    Route::middleware(['company', 'product:hr'])->group(function (): void {
         Route::get('/company', [CurrentCompanyController::class, 'show']);
         Route::get('/search', SearchController::class)->middleware('throttle:60,1');
         Route::get('/dashboard/hr', [DashboardController::class, 'hr'])->middleware('permission:employees.view,employees.manage');
@@ -169,8 +176,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::put('/me/notification-preferences', [NotificationSettingsController::class, 'updateMine']);
         Route::get('/company/notification-settings', [NotificationSettingsController::class, 'show'])->middleware('permission:company.settings.view,company.settings.manage');
         Route::put('/company/notification-settings', [NotificationSettingsController::class, 'update'])->middleware('permission:company.settings.manage');
-        // The company's own Short HR plan and invoices: company administrators only.
-        Route::get('/company/billing', [CompanyBillingController::class, 'show'])->middleware('permission:company.settings.manage');
 
         Route::get('/dashboard/payroll', [DashboardController::class, 'payroll'])->middleware('permission:payroll.view,payroll.run,payroll.settings.manage');
         Route::get('/dashboard/manager', [DashboardController::class, 'manager'])->middleware('permission:employees.view,leave.approve,attendance.view');

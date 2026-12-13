@@ -31,7 +31,7 @@ export type CompanyAccess = { id: string; name: string; payroll_countries: strin
 
 const AuthContext = createContext<AuthState | null>(null);
 
-const COMPANY_ACCESS_CODES = ["COMPANY_ACCESS_DENIED", "MEMBERSHIP_SUSPENDED", "COMPANY_SUSPENDED", "COMPANY_REQUIRED"];
+const COMPANY_ACCESS_CODES = ["COMPANY_ACCESS_DENIED", "MEMBERSHIP_SUSPENDED", "COMPANY_SUSPENDED", "COMPANY_REQUIRED", "PRODUCT_NOT_SUBSCRIBED"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");

@@ -3,6 +3,8 @@ export type CompanyChoice = {
   name: string;
   country_code: string;
   can_enter: boolean;
+  /** Whether the company may use Short HR (it may only have other Short products). */
+  has_hr: boolean;
   membership_status: "active" | "suspended" | "support";
   company_status: "active" | "suspended";
   /** Set when a Short Teams staff member views the company through a support grant. */

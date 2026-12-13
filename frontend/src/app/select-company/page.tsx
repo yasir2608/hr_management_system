@@ -12,6 +12,7 @@ const countryNames: Record<string, string> = { PK: "Pakistan", GB: "United Kingd
 function blockedReason(company: CompanyChoice) {
   if (company.company_status !== "active") return "This company account is suspended. Contact Short Teams support.";
   if (company.membership_status !== "active") return "Your access is suspended. Contact the company administrator.";
+  if (!company.has_hr) return "This company does not have Short HR. Contact your company owner or Short Teams support.";
   return null;
 }
 
@@ -78,7 +79,7 @@ export default function SelectCompanyPage() {
                     <div className="tiny">{reason ?? countryNames[company.country_code] ?? company.country_code}</div>
                   </div>
                 </div>
-                {reason ? <Badge status="suspended" /> : <span className="link"><BusyLabel busy={opening === company.id} busyText="Opening…">Open →</BusyLabel></span>}
+                {reason ? (company.has_hr || company.company_status !== "active" ? <Badge status="suspended" /> : <Badge label="No Short HR" tone="gray" />) : <span className="link"><BusyLabel busy={opening === company.id} busyText="Opening…">Open →</BusyLabel></span>}
               </button>
             );
           })}

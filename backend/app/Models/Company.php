@@ -56,8 +56,7 @@ class Company extends Model
 
     /**
      * Whether the company has a trial or active agreement for the product in force on the date (today by default).
-     * The one place that answers "may this company use product X?" as far as billing goes; whether the company
-     * itself is suspended is a separate check (isActive).
+     * Whether the company itself is suspended is a separate check (isActive).
      */
     public function subscribesTo(string $product, ?CarbonImmutable $on = null): bool
     {
@@ -66,5 +65,32 @@ class Company extends Model
         }
 
         return CompanySubscription::inForce($this->subscriptions()->getQuery()->forProduct($product), $on ?? CarbonImmutable::today())->exists();
+    }
+
+    /**
+     * The one place that answers "may this company use product X?" as far as billing goes.
+     *
+     * A company subscribed to the product may use it. Short HR is also open to a company that has never had any
+     * agreement in force: companies from before products were billed separately, and new companies whose plan
+     * operations have not recorded yet. Once any agreement has started, only a subscription to the product counts,
+     * so a company whose Short HR agreement ended, or one that only takes Ticketing, cannot use Short HR.
+     */
+    public function canUse(string $product, ?CarbonImmutable $on = null): bool
+    {
+        $on ??= CarbonImmutable::today();
+
+        if ($this->subscribesTo($product, $on)) {
+            return true;
+        }
+
+        return $product === Products::HR && ! $this->hasStartedAnyAgreement($on);
+    }
+
+    /**
+     * Whether any agreement, for any product, had started by the date.
+     */
+    public function hasStartedAnyAgreement(?CarbonImmutable $on = null): bool
+    {
+        return $this->subscriptions()->where('starts_on', '<=', ($on ?? CarbonImmutable::today())->toDateString())->exists();
     }
 }
