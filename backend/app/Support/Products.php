@@ -27,6 +27,20 @@ final class Products
     public const OFFERED = [self::HR, self::TICKETS];
 
     /**
+     * Where a product that is its own app lives (the product switcher links there). Null for Short HR, which is this
+     * app, and for a product whose address is not set.
+     */
+    public static function appUrl(string $product): ?string
+    {
+        $url = match ($product) {
+            self::TICKETS => config('app.tickets_url'),
+            default => null,
+        };
+
+        return filled($url) ? (string) $url : null;
+    }
+
+    /**
      * @return list<string>
      */
     public static function keys(): array

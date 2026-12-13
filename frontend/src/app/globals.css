@@ -63,7 +63,7 @@ a{color:inherit}
 .usercopy small{display:block;color:var(--muted);font-size:12px}
 .main{min-width:0}
 .top{height:66px;background:var(--white);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:5}
-.crumb{color:var(--muted)}
+.crumb{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:40%;margin-right:16px}
 .crumb b{color:var(--ink)}
 .crumbsep{color:var(--faint-2,#b3bdc9)}
 .topright{display:flex;align-items:center;gap:15px;color:var(--text-3,#63748b)}
@@ -72,6 +72,10 @@ a{color:inherit}
 .avatar.small{width:30px;height:30px;font-size:11px}
 .userbtn{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:2px;color:var(--text-3,#63748b)}
 .topname{font-size:14px}
+.switcher{position:relative}
+.switchbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:9px;padding:7px 11px;font-size:14px;white-space:nowrap;cursor:pointer}
+.switchbtn:hover{background:var(--bg)}
+.switcher .menu{top:calc(100% + 8px);left:0;right:auto}
 .content{max-width:1300px;margin:0 auto;padding:27px 32px 45px}
 
 /* Page title row */
@@ -276,9 +280,14 @@ textarea.input{min-height:80px;resize:vertical}
 /* Phone menu: hidden on wider screens, where the sidebar is always visible. */
 .sidehead{display:flex;align-items:flex-start;justify-content:space-between}
 .navclose,.navtoggle,.navbackdrop{display:none}
-.topsearch{position:relative}
-.topsearch .input{width:240px}
+.topsearch{position:relative;flex:0 1 240px;min-width:130px}
+.topsearch .input{width:100%}
 .topsearch .menu{width:300px}
+
+/* The product switcher keeps only its icon where the header has no room for the product name. */
+@media(max-width:1240px){
+  .switchname{display:none}
+}
 
 @media(max-width:980px){
   .shell{grid-template-columns:72px 1fr}

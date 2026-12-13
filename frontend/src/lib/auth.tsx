@@ -27,7 +27,16 @@ type AuthState = {
   reloadAccess: () => Promise<void>;
 };
 
-export type CompanyAccess = { id: string; name: string; payroll_countries: string[]; products: string[]; roles: string[]; permissions: string[] };
+export type CompanyAccess = {
+  id: string;
+  name: string;
+  payroll_countries: string[];
+  products: string[];
+  /** Other Short apps this person may open for the company (the product switcher). */
+  apps: { product: string; name: string; url: string }[];
+  roles: string[];
+  permissions: string[];
+};
 
 const AuthContext = createContext<AuthState | null>(null);
 

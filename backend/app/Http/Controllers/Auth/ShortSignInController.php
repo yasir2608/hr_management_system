@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Auth\ShortAppTokens;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyUser;
-use App\Models\ProductAccess;
 use App\Models\User;
 use App\Support\ShortAccounts;
 use Http\Discovery\Psr17FactoryDiscovery;
@@ -134,10 +133,9 @@ class ShortSignInController extends Controller
             $product = null;
         }
 
-        $withAccess = $product === null ? collect() : ProductAccess::query()->active()->where('product', $product)->pluck('company_user_id');
-        $companies = CompanyUser::query()->with('company')
-            ->where('user_id', $user->id)->where('status', CompanyUser::STATUS_ACTIVE)->whereIn('id', $withAccess)->get()
-            ->filter(fn (CompanyUser $membership): bool => $membership->company->isActive() && $membership->company->canUse($product))
+        $memberships = $product === null ? collect() : CompanyUser::query()->with('company')->where('user_id', $user->id)->get();
+        $companies = $memberships
+            ->filter(fn (CompanyUser $membership): bool => $membership->mayUse($product))
             ->sortBy(fn (CompanyUser $membership): string => $membership->company->name)
             ->map(fn (CompanyUser $membership): array => [
                 'id' => $membership->company->id,
