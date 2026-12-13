@@ -60,6 +60,9 @@ return [
     // The Short Teams staff console (same frontend app, served on its own address).
     'admin_url' => env('ADMIN_URL', 'http://admin.localhost:3000'),
 
+    // Short Ticketing, a separate app; Short HR's product switcher links there. Empty hides it from the switcher.
+    'tickets_url' => env('TICKETS_URL', 'http://localhost:3001'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

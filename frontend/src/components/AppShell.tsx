@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { inItem, navGroups, type NavItem } from "./nav";
 import { NoHrHome } from "./NoHrHome";
 import { NotificationBell } from "./NotificationBell";
+import { ProductSwitcher } from "./ProductSwitcher";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
 import { humanize, initials, PageSpinner, Button } from "./ui";
@@ -153,6 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {company.name} <span className="crumbsep">/</span> <b>{pageOpen ? currentChild?.label ?? "Workspace" : "Home"}</b>
           </div>
           <div className="topright" style={{ position: "relative" }}>
+            <ProductSwitcher />
             {hasHr && <SearchBox />}
             <span className="env">Demo environment</span>
             <ThemeToggle />

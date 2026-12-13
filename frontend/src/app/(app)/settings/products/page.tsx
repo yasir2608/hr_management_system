@@ -5,6 +5,7 @@ import { Guard } from "@/components/Guard";
 import { Badge, Banner, Button, EmptyState, Field, Modal, PageHead, Panel, SkeletonPage, Table, formatDate, formatDateTime, money } from "@/components/ui";
 import { PERIOD_LABELS } from "@/components/platform/Billing";
 import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 type Agreement = {
   plan_name: string; price_basis: string; price: string; net_price: string | null; discount_percent: string | null; currency: string;
@@ -57,6 +58,8 @@ function AgreementLines({ product }: { product: Product }) {
 }
 
 function ProductsPage() {
+  // Giving or removing your own access changes the product switcher in the header.
+  const { reloadAccess } = useAuth();
   const [data, setData] = useState<Products | null>(null);
   const [asking, setAsking] = useState<Product | null>(null);
   const [managing, setManaging] = useState<Product | null>(null);
@@ -124,7 +127,7 @@ function ProductsPage() {
       })}
       <p className="tiny">Invoices for every product are on the Billing page. Short Messaging is coming later.</p>
       {asking && <AskForm product={asking} onClose={() => setAsking(null)} onSent={(message) => { setAsking(null); setNotice(message); void load(); }} />}
-      {managing && <PeopleWithAccess product={managing} canManage={data.can_manage_people} onClose={() => setManaging(null)} onChanged={() => void load()} />}
+      {managing && <PeopleWithAccess product={managing} canManage={data.can_manage_people} onClose={() => setManaging(null)} onChanged={() => { void load(); void reloadAccess(); }} />}
     </>
   );
 }

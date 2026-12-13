@@ -55,4 +55,14 @@ class CompanyUser extends Model
     {
         return $this->status === self::STATUS_ACTIVE;
     }
+
+    /**
+     * Whether the person may use another Short app (a product given per person) for this company now: an active
+     * membership of an active company that has the product, and access given.
+     */
+    public function mayUse(string $product): bool
+    {
+        return $this->isActive() && $this->company->isActive() && $this->company->canUse($product)
+            && ProductAccess::query()->active()->where('company_user_id', $this->id)->where('product', $product)->exists();
+    }
 }
