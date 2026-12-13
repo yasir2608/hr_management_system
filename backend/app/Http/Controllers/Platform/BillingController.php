@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanySubscription;
 use App\Models\Employee;
 use App\Models\PlatformActivity;
+use App\Support\Products;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,8 +25,9 @@ class BillingController extends Controller
     public function overview(): JsonResponse
     {
         $today = CarbonImmutable::today();
-        $current = CompanySubscription::inForce(CompanySubscription::query(), $today)->get()->keyBy('company_id');
-        $upcoming = CompanySubscription::query()->where('starts_on', '>', $today->toDateString())->orderBy('starts_on')->get()->groupBy('company_id');
+        // Short HR agreements only, until the overview shows each product (build plan chunk 1.5).
+        $current = CompanySubscription::inForce(CompanySubscription::query()->forProduct(Products::HR), $today)->get()->keyBy('company_id');
+        $upcoming = CompanySubscription::query()->forProduct(Products::HR)->where('starts_on', '>', $today->toDateString())->orderBy('starts_on')->get()->groupBy('company_id');
         $employees = Employee::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('current_status', '!=', Employee::STATUS_ENDED)
             ->groupBy('company_id')->selectRaw('company_id, count(*) as total')->pluck('total', 'company_id');
 
@@ -61,6 +63,7 @@ class BillingController extends Controller
                 ->orderByDesc('is_active')->orderBy('name')->get(),
             'bases' => BillingPlan::BASES,
             'periods' => BillingPlan::PERIODS,
+            'products' => Products::ALL,
         ]);
     }
 
@@ -87,7 +90,7 @@ class BillingController extends Controller
 
         return response()->json([
             'company' => $company->only(['id', 'name', 'status']),
-            'current' => ($current = CompanySubscription::inForce(CompanySubscription::query()->where('company_id', $company->id), $today)->first()) ? $this->present($current, $today) : null,
+            'current' => ($current = CompanySubscription::inForce(CompanySubscription::query()->where('company_id', $company->id)->forProduct(Products::HR), $today)->first()) ? $this->present($current, $today) : null,
             'history' => $history->map(fn (CompanySubscription $subscription): array => $this->present($subscription, $today))->values(),
             'plans' => BillingPlan::query()->where('is_active', true)->orderBy('name')->get(),
             'can_manage' => auth()->user()->canManageBilling(),
@@ -95,8 +98,9 @@ class BillingController extends Controller
     }
 
     /**
-     * Records a new agreement. Any agreement still running on the start date ends the day before, so there is
-     * always one agreement at a time and the history is kept.
+     * Records a new agreement for the chosen plan's product. Any agreement for the same product still running on the
+     * start date ends the day before, so there is one agreement per product at a time and the history is kept.
+     * Agreements for other products are left alone.
      */
     public function storeSubscription(Request $request, Company $company): JsonResponse
     {
@@ -112,18 +116,18 @@ class BillingController extends Controller
 
         $plan = BillingPlan::query()->findOrFail($data['billing_plan_id']);
         $start = CarbonImmutable::parse($data['starts_on']);
-        abort_if(CompanySubscription::query()->where('company_id', $company->id)->where('starts_on', '>=', $start->toDateString())->exists(), 422,
+        abort_if(CompanySubscription::query()->where('company_id', $company->id)->forProduct($plan->product)->where('starts_on', '>=', $start->toDateString())->exists(), 422,
             'An agreement already starts on or after this date. End or correct it first.');
 
         $subscription = DB::transaction(function () use ($company, $plan, $data, $start, $request): CompanySubscription {
-            $previous = CompanySubscription::query()->where('company_id', $company->id)->where('starts_on', '<', $start->toDateString())
+            $previous = CompanySubscription::query()->where('company_id', $company->id)->forProduct($plan->product)->where('starts_on', '<', $start->toDateString())
                 ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $start->toDateString()))->get();
             foreach ($previous as $running) {
                 $running->forceFill(['ends_on' => $start->subDay()->toDateString(), 'end_reason' => $running->end_reason ?? 'Replaced by a new agreement'])->save();
             }
 
             return CompanySubscription::query()->create([
-                'company_id' => $company->id, 'billing_plan_id' => $plan->id, 'plan_name' => $plan->name, 'price_basis' => $plan->price_basis,
+                'company_id' => $company->id, 'product' => $plan->product, 'billing_plan_id' => $plan->id, 'plan_name' => $plan->name, 'price_basis' => $plan->price_basis,
                 'price' => $data['price'] ?? $plan->price, 'currency' => $plan->currency, 'billing_period' => $data['billing_period'] ?? $plan->billing_period,
                 'employee_limit' => $data['employee_limit'] ?? null, 'starts_on' => $start->toDateString(), 'status' => $data['status'],
                 'notes' => $data['notes'] ?? null, 'recorded_by' => $request->user()->id,
@@ -161,7 +165,7 @@ class BillingController extends Controller
     private function present(CompanySubscription $subscription, CarbonImmutable $today): array
     {
         return [
-            ...$subscription->only(['id', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'currency', 'billing_period', 'employee_limit', 'status', 'notes', 'end_reason']),
+            ...$subscription->only(['id', 'product', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'currency', 'billing_period', 'employee_limit', 'status', 'notes', 'end_reason']),
             'starts_on' => $subscription->starts_on->toDateString(),
             'ends_on' => $subscription->ends_on?->toDateString(),
             'state' => $subscription->stateOn($today),
@@ -177,6 +181,8 @@ class BillingController extends Controller
     private function validatedPlan(Request $request, ?BillingPlan $plan = null): array
     {
         $data = $request->validate([
+            // Set when the plan is created; a plan's product cannot change afterwards.
+            'product' => [$plan === null ? 'sometimes' : 'prohibited', Rule::in(Products::keys())],
             'name' => ['required', 'string', 'max:100', Rule::unique(BillingPlan::class)->ignore($plan?->id)],
             'description' => ['nullable', 'string', 'max:500'],
             'price_basis' => ['required', Rule::in(BillingPlan::BASES)],
@@ -184,7 +190,7 @@ class BillingController extends Controller
             'currency' => ['required', 'string', 'size:3'],
             'billing_period' => ['required', Rule::in(BillingPlan::PERIODS)],
             'is_active' => ['boolean'],
-        ], ['name.unique' => 'Another plan already has this name.']);
+        ], ['name.unique' => 'Another plan already has this name.', 'product.prohibited' => 'A plan’s product cannot be changed.']);
 
         return [...$data, 'currency' => strtoupper($data['currency'])];
     }
