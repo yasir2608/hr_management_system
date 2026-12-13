@@ -49,7 +49,7 @@ class ManualInvoicesTest extends TestCase
         $suggestion = $this->actingAs($this->ops)->getJson($this->url())->assertOk()->json('suggestion');
 
         $this->assertSame([
-            'company_subscription_id' => $this->subscription, 'plan_name' => 'Growth', 'reference' => 'MYH-2026-0001',
+            'company_subscription_id' => $this->subscription, 'product' => 'hr', 'plan_name' => 'Growth', 'reference' => 'MYH-2026-0001',
             'period_start' => '2026-03-01', 'period_end' => '2026-03-31', 'amount' => '24.00', 'currency' => 'USD',
             'issued_on' => '2026-03-15', 'due_on' => '2026-03-29', 'basis' => '4 employee(s) × USD 6.00',
         ], $suggestion);

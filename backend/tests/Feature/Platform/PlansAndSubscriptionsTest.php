@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Platform;
 
+use App\Models\CompanyUser;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,6 +150,39 @@ class PlansAndSubscriptionsTest extends TestCase
         $overview = $this->actingAs($this->support)->getJson('/api/platform/billing')->assertOk()->json();
         $this->assertSame($hr, collect($overview['companies'])->firstWhere('name', 'Northstar Studio')['subscription']['id']);
         $this->inCompany()->getJson('/api/company/billing')->assertOk()->assertJsonPath('current.plan_name', 'Growth');
+    }
+
+    public function test_a_company_has_one_billing_line_per_product_with_an_optional_discount_and_an_invoice_suggestion_for_each(): void
+    {
+        $this->asCompany(fn () => Employee::factory()->count(3)->create(['current_status' => Employee::STATUS_ACTIVE]));
+        $hr = $this->subscribe($this->plan(), '2026-03-01');
+        $tickets = $this->subscribe($this->plan(['name' => 'Tickets team', 'product' => 'tickets', 'price' => 4]), '2026-03-01', ['discount_percent' => 15]);
+        $this->actingAs($this->ops)->postJson("/api/platform/companies/{$this->company->id}/subscriptions", [
+            'billing_plan_id' => $this->plan(['name' => 'Odd']), 'starts_on' => '2027-01-01', 'status' => 'active', 'discount_percent' => 120,
+        ])->assertJsonValidationErrors('discount_percent');
+
+        // Two people may use Ticketing: the owner and one more. A third member has no access and is not counted.
+        $this->addMember($this->company);
+        $this->inCompany()->postJson('/api/company/products/tickets/access', [
+            'membership_ids' => CompanyUser::query()->where('company_id', $this->company->id)->pluck('id')->all(), 'access' => true,
+        ])->assertOk()->assertJsonPath('changed', 2);
+        $this->addMember($this->company);
+
+        $data = $this->actingAs($this->support)->getJson("/api/platform/companies/{$this->company->id}/subscriptions")->assertOk()->json();
+        $this->assertSame([$hr, $tickets, null], [$data['current_by_product']['hr']['id'], $data['current_by_product']['tickets']['id'], $data['current_by_product']['messages']]);
+        $this->assertSame(['4.00', '15.00', '3.40'], [$data['current_by_product']['tickets']['price'], $data['current_by_product']['tickets']['discount_percent'], $data['current_by_product']['tickets']['net_price']]);
+        $this->assertSame('6.00', $data['current_by_product']['hr']['net_price']);
+
+        $overview = $this->actingAs($this->support)->getJson('/api/platform/billing')->assertOk()->json();
+        $row = collect($overview['companies'])->firstWhere('name', 'Northstar Studio');
+        $this->assertSame(['hr', 'tickets'], array_keys($row['products']));
+        $this->assertSame(['hr' => 1, 'tickets' => 1, 'messages' => 0], $overview['product_totals']);
+        $this->assertSame(1, $overview['totals']['with_plan']);
+
+        $suggestions = $this->actingAs($this->ops)->getJson("/api/platform/companies/{$this->company->id}/invoices")->assertOk()->json('suggestions');
+        $this->assertSame(['hr', 'tickets'], array_column($suggestions, 'product'));
+        $this->assertSame(['18.00', '3 employee(s) × USD 6.00'], [$suggestions[0]['amount'], $suggestions[0]['basis']]);
+        $this->assertSame(['6.80', '2 person(s) with access × USD 3.40 after 15.00% discount'], [$suggestions[1]['amount'], $suggestions[1]['basis']]);
     }
 
     public function test_only_ops_change_billing_and_company_users_cannot_reach_it(): void

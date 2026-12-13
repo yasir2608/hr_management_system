@@ -25,22 +25,34 @@ class BillingController extends Controller
     public function overview(): JsonResponse
     {
         $today = CarbonImmutable::today();
-        // Short HR agreements only, until the overview shows each product (build plan chunk 1.5).
-        $current = CompanySubscription::inForce(CompanySubscription::query()->forProduct(Products::HR), $today)->get()->keyBy('company_id');
-        $upcoming = CompanySubscription::query()->forProduct(Products::HR)->where('starts_on', '>', $today->toDateString())->orderBy('starts_on')->get()->groupBy('company_id');
+        $current = CompanySubscription::inForce(CompanySubscription::query(), $today)->get()->groupBy('company_id');
+        $upcoming = CompanySubscription::query()->where('starts_on', '>', $today->toDateString())->orderBy('starts_on')->get()->groupBy('company_id');
         $employees = Employee::query()->withoutGlobalScopes()->whereNull('deleted_at')->where('current_status', '!=', Employee::STATUS_ENDED)
             ->groupBy('company_id')->selectRaw('company_id, count(*) as total')->pluck('total', 'company_id');
 
         $companies = Company::query()->orderBy('name')->get(['id', 'name', 'status'])->map(function (Company $company) use ($current, $upcoming, $employees, $today): array {
-            $subscription = $current->get($company->id);
+            $inForce = ($current->get($company->id) ?? collect())->keyBy('product');
+            $next = ($upcoming->get($company->id) ?? collect())->groupBy('product')->map->first();
+
+            // One line per product the company has, or will have.
+            $products = collect(Products::keys())
+                ->filter(fn (string $product): bool => $inForce->has($product) || $next->has($product))
+                ->mapWithKeys(fn (string $product): array => [$product => [
+                    'current' => $inForce->has($product) ? $this->present($inForce->get($product), $today) : null,
+                    'upcoming' => $next->has($product) ? $this->present($next->get($product), $today) : null,
+                ]]);
 
             return [
                 'id' => $company->id,
                 'name' => $company->name,
                 'status' => $company->status,
                 'employees' => (int) ($employees[$company->id] ?? 0),
-                'subscription' => $subscription ? $this->present($subscription, $today) : null,
-                'upcoming' => ($next = $upcoming->get($company->id)?->first()) ? $this->present($next, $today) : null,
+                'products' => (object) $products->all(),
+                // The Short HR line, as before products were billed separately.
+                'subscription' => $products[Products::HR]['current'] ?? null,
+                'upcoming' => $products[Products::HR]['upcoming'] ?? null,
+                'has_plan' => $inForce->isNotEmpty(),
+                'on_trial' => $inForce->contains(fn (CompanySubscription $subscription): bool => $subscription->status === 'trial'),
             ];
         });
 
@@ -48,10 +60,15 @@ class BillingController extends Controller
             'companies' => $companies,
             'totals' => [
                 'companies' => $companies->count(),
-                'with_plan' => $companies->whereNotNull('subscription')->count(),
-                'without_plan' => $companies->whereNull('subscription')->count(),
-                'on_trial' => $companies->filter(fn (array $row): bool => ($row['subscription']['state'] ?? null) === 'trial')->count(),
+                'with_plan' => $companies->where('has_plan', true)->count(),
+                'without_plan' => $companies->where('has_plan', false)->count(),
+                'on_trial' => $companies->where('on_trial', true)->count(),
             ],
+            // Companies with an agreement in force, per product.
+            'product_totals' => collect(Products::keys())->mapWithKeys(fn (string $product): array => [
+                $product => $companies->filter(fn (array $row): bool => ($row['products']->{$product}['current'] ?? null) !== null)->count(),
+            ]),
+            'products' => Products::ALL,
             'can_manage' => auth()->user()->canManageBilling(),
         ]);
     }
@@ -87,10 +104,17 @@ class BillingController extends Controller
     {
         $today = CarbonImmutable::today();
         $history = CompanySubscription::query()->with('recorder:id,name')->where('company_id', $company->id)->orderByDesc('starts_on')->get();
+        $inForce = CompanySubscription::inForce(CompanySubscription::query()->with('recorder:id,name')->where('company_id', $company->id), $today)->get()->keyBy('product');
 
         return response()->json([
             'company' => $company->only(['id', 'name', 'status']),
-            'current' => ($current = CompanySubscription::inForce(CompanySubscription::query()->where('company_id', $company->id)->forProduct(Products::HR), $today)->first()) ? $this->present($current, $today) : null,
+            // The Short HR agreement in force, as before products were billed separately.
+            'current' => $inForce->has(Products::HR) ? $this->present($inForce->get(Products::HR), $today) : null,
+            // One billing line per product: the agreement in force for each product, or null.
+            'current_by_product' => collect(Products::keys())->mapWithKeys(fn (string $product): array => [
+                $product => $inForce->has($product) ? $this->present($inForce->get($product), $today) : null,
+            ]),
+            'products' => Products::ALL,
             'history' => $history->map(fn (CompanySubscription $subscription): array => $this->present($subscription, $today))->values(),
             'plans' => BillingPlan::query()->where('is_active', true)->orderBy('name')->get(),
             'can_manage' => auth()->user()->canManageBilling(),
@@ -107,6 +131,8 @@ class BillingController extends Controller
         $data = $request->validate([
             'billing_plan_id' => ['required', 'ulid', Rule::exists(BillingPlan::class, 'id')->where('is_active', true)],
             'price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            // For example the bundle discount for taking more than one Short product.
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'billing_period' => ['nullable', Rule::in(BillingPlan::PERIODS)],
             'employee_limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'starts_on' => ['required', 'date'],
@@ -128,14 +154,15 @@ class BillingController extends Controller
 
             return CompanySubscription::query()->create([
                 'company_id' => $company->id, 'product' => $plan->product, 'billing_plan_id' => $plan->id, 'plan_name' => $plan->name, 'price_basis' => $plan->price_basis,
-                'price' => $data['price'] ?? $plan->price, 'currency' => $plan->currency, 'billing_period' => $data['billing_period'] ?? $plan->billing_period,
+                'price' => $data['price'] ?? $plan->price, 'discount_percent' => ($data['discount_percent'] ?? 0) > 0 ? $data['discount_percent'] : null, 'currency' => $plan->currency, 'billing_period' => $data['billing_period'] ?? $plan->billing_period,
                 'employee_limit' => $data['employee_limit'] ?? null, 'starts_on' => $start->toDateString(), 'status' => $data['status'],
                 'notes' => $data['notes'] ?? null, 'recorded_by' => $request->user()->id,
             ]);
         });
 
         PlatformActivity::record('billing.subscription_recorded', "{$company->name}: {$subscription->plan_name} ({$subscription->billing_period}) from {$start->toDateString()}", $company->id, properties: [
-            'subscription_id' => $subscription->id, 'plan' => $subscription->plan_name, 'price' => $subscription->price, 'currency' => $subscription->currency,
+            'subscription_id' => $subscription->id, 'product' => $subscription->product, 'plan' => $subscription->plan_name, 'price' => $subscription->price,
+            'discount_percent' => $subscription->discount_percent, 'currency' => $subscription->currency,
             'billing_period' => $subscription->billing_period, 'status' => $subscription->status,
         ]);
 
@@ -165,7 +192,8 @@ class BillingController extends Controller
     private function present(CompanySubscription $subscription, CarbonImmutable $today): array
     {
         return [
-            ...$subscription->only(['id', 'product', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'currency', 'billing_period', 'employee_limit', 'status', 'notes', 'end_reason']),
+            ...$subscription->only(['id', 'product', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'discount_percent', 'currency', 'billing_period', 'employee_limit', 'status', 'notes', 'end_reason']),
+            'net_price' => $subscription->netPrice(),
             'starts_on' => $subscription->starts_on->toDateString(),
             'ends_on' => $subscription->ends_on?->toDateString(),
             'state' => $subscription->stateOn($today),
