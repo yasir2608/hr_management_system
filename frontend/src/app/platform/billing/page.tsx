@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PERIOD_LABELS, PRODUCT_LABELS, StateBadge, agreedPriceLabel, priceLabel, type Plan, type Subscription } from "@/components/platform/Billing";
 import { BillingAccessPanel } from "@/components/platform/BillingAccess";
+import { ProductRequestsPanel } from "@/components/platform/ProductRequests";
 import { InvoiceStatus, PaymentLine, type BillingInvoice } from "@/components/platform/BillingInvoices";
 import { Badge, Banner, EmptyState, Field, formatDate, Modal, money, PageHead, Panel, SkeletonPage, Stat, Table, LoadingPanel, Button } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -47,6 +48,8 @@ export default function PlatformBillingPage() {
         <Stat label="On trial" value={overview.totals.on_trial} />
         <Stat label="No plan recorded" value={overview.totals.without_plan} />
       </div>
+
+      <ProductRequestsPanel />
 
       <Panel title="Subscriptions" subtitle="One line per Short product a company takes. Open a company to record or change its agreements." bodyless>
         <Table headers={["Company", "Product", "Plan", "Price", "Period", "Next period", "Employees"]}>

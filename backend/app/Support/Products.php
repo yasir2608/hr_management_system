@@ -23,6 +23,9 @@ final class Products
     /** Products where each person is given access (every member uses Short HR). */
     public const PER_PERSON = [self::TICKETS, self::MESSAGES];
 
+    /** Products customers can take today. Short Messaging is planned but not built yet. */
+    public const OFFERED = [self::HR, self::TICKETS];
+
     /**
      * @return list<string>
      */
