@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
- * Append-only record of what M.Y HRMS staff do across customer companies.
+ * Append-only record of what Short Teams staff do across customer companies.
  */
 #[Fillable(['actor_user_id', 'action', 'company_id', 'target_user_id', 'description', 'properties', 'ip_address'])]
 class PlatformActivity extends Model

@@ -109,7 +109,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/auth/mfa', [MfaSettingsController::class, 'show']);
     Route::put('/auth/mfa', [MfaSettingsController::class, 'update']);
 
-    // M.Y HRMS operations staff only: changes.
+    // Short Teams operations staff only: changes.
     Route::middleware('platform:ops')->prefix('platform')->group(function (): void {
         Route::post('/companies', [PlatformCompanyController::class, 'store']);
         Route::post('/companies/{company}/suspend', [PlatformCompanyStatusController::class, 'suspend'])->whereUlid('company');
@@ -134,7 +134,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::delete('/billing/access/{user}', [PlatformBillingAccessController::class, 'revoke'])->whereUlid('user');
     });
 
-    // Staff console: any M.Y HRMS staff role (ops or support) can view.
+    // Staff console: any Short Teams staff role (ops or support) can view.
     Route::middleware('platform')->prefix('platform')->group(function (): void {
         Route::get('/overview', [PlatformOverviewController::class, 'show']);
         Route::get('/companies', [PlatformCompanyController::class, 'index']);
@@ -169,7 +169,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::put('/me/notification-preferences', [NotificationSettingsController::class, 'updateMine']);
         Route::get('/company/notification-settings', [NotificationSettingsController::class, 'show'])->middleware('permission:company.settings.view,company.settings.manage');
         Route::put('/company/notification-settings', [NotificationSettingsController::class, 'update'])->middleware('permission:company.settings.manage');
-        // The company's own M.Y HRMS plan and invoices: company administrators only.
+        // The company's own Short HR plan and invoices: company administrators only.
         Route::get('/company/billing', [CompanyBillingController::class, 'show'])->middleware('permission:company.settings.manage');
 
         Route::get('/dashboard/payroll', [DashboardController::class, 'payroll'])->middleware('permission:payroll.view,payroll.run,payroll.settings.manage');

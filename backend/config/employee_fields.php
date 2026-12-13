@@ -11,11 +11,11 @@
 */
 
 return [
-    'first_name' => 'Used on payslips, documents and throughout M.Y HRMS.',
-    'last_name' => 'Used on payslips, documents and throughout M.Y HRMS.',
+    'first_name' => 'Used on payslips, documents and throughout Short HR.',
+    'last_name' => 'Used on payslips, documents and throughout Short HR.',
     'start_date' => 'Decides leave entitlement, the first pay period and length of service.',
     'job_title' => 'Shown in the directory and on employment records.',
     'work_country' => 'Decides which payroll rules, tax details and reports apply.',
     'employee_number' => 'Identifies the person on payroll reports. Leave empty to create one automatically.',
-    'work_email' => 'Needed to invite the employee to M.Y HRMS. Optional if they will not sign in.',
+    'work_email' => 'Needed to invite the employee to Short HR. Optional if they will not sign in.',
 ];

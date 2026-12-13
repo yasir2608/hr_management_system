@@ -249,7 +249,7 @@ class Clock
     private function ensureEnabled(): void
     {
         if (! CompanyPreference::current()->attendance_enabled) {
-            throw ValidationException::withMessages(['clock' => 'Your company does not use clock in and out in M.Y HRMS.']);
+            throw ValidationException::withMessages(['clock' => 'Your company does not use clock in and out in Short HR.']);
         }
     }
 }

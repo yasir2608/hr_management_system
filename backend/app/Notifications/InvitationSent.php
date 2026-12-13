@@ -32,8 +32,8 @@ class InvitationSent extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('You have been invited to M.Y HRMS')
-            ->line("{$this->inviterName} has invited you to join {$this->companyName} on M.Y HRMS.")
+            ->subject('You have been invited to Short HR')
+            ->line("{$this->inviterName} has invited you to join {$this->companyName} on Short HR.")
             ->action('Accept invitation', $this->url())
             ->line('The invitation expires in 7 days.');
     }

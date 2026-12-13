@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# M.Y HRMS: deploy the latest code on the server.
+# Short HR: deploy the latest code on the server.
 #   sudo /var/www/hrms/deploy/deploy.sh
 #
 # Pulls the branch the server copy is on (normally main), installs dependencies, builds the frontend and

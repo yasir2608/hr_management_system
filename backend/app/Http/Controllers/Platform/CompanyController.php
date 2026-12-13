@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * M.Y HRMS operations: customer company accounts.
+ * Short Teams operations: customer company accounts.
  */
 class CompanyController extends Controller
 {

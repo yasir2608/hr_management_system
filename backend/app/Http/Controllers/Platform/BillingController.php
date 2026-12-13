@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Manual subscription billing in the staff console: the plans M.Y HRMS offers and each company's agreed plan and
+ * Manual subscription billing in the staff console: the plans Short Teams offers and each company's agreed plan and
  * billing period over time. Any staff member can view; operations staff record changes. Every change is logged in
- * the platform activity. This is M.Y HRMS's own billing, separate from company payroll and contractor invoices.
+ * the platform activity. This is Short Teams' own billing, separate from company payroll and contractor invoices.
  */
 class BillingController extends Controller
 {

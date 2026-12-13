@@ -157,16 +157,16 @@ export default function LoginPage() {
       {!isStaff && (
         <div className="authbrand">
           <div>
-            <div className="brandname"><span className="logo">✦</span>M.Y HRMS</div>
+            <div className="brandname"><span className="logo">✦</span>Short HR</div>
             <p>A clearer way to support your people, wherever they work.</p>
           </div>
         </div>
       )}
       <form className={isStaff ? "panel authcard" : "authform"} onSubmit={submit} noValidate>
         <div className="authhead">
-          {isStaff && <div className="logo" style={{ margin: "auto" }}>MY</div>}
+          {isStaff && <div className="logo" style={{ margin: "auto" }}>ST</div>}
           <h2>{isStaff ? "Staff console" : "Welcome back"}</h2>
-          <div className="muted">{isStaff ? "Sign-in for M.Y HRMS staff only" : "Sign in to your company workspace"}</div>
+          <div className="muted">{isStaff ? "Sign-in for Short Teams staff only" : "Sign in to your company workspace"}</div>
         </div>
         {sessionEnded && !error && <Banner tone="info">Your session ended, either after a period of inactivity or because your password changed. Sign in again to continue.</Banner>}
         {error && (
@@ -207,7 +207,7 @@ export default function LoginPage() {
               </Button>
               {ssoNotice && <div className="tiny" style={{ textAlign: "center" }}>{ssoNotice}</div>}
               <div className="tiny" style={{ textAlign: "center" }}>
-                New to M.Y HRMS? <Link className="link" href="/register">Set up a company workspace</Link>
+                New to Short HR? <Link className="link" href="/register">Set up a company workspace</Link>
               </div>
             </>
           )}

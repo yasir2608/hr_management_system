@@ -145,7 +145,7 @@ function PaymentCell({ payment }: { payment: Payment }) {
   );
 }
 
-/** Record what the bank did with an uploaded file. A record only: M.Y HRMS never sends or checks payments. */
+/** Record what the bank did with an uploaded file. A record only: Short HR never sends or checks payments. */
 function RecordPaymentModal({ item, onClose, onSaved }: { item: BankExport; onClose: () => void; onSaved: () => void }) {
   const today = new Date().toISOString().slice(0, 10);
   const [status, setStatus] = useState<PaymentStatus>(item.payment.status === "not_recorded" ? "paid" : item.payment.status);

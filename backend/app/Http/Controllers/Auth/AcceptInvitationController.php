@@ -73,7 +73,7 @@ class AcceptInvitationController extends Controller
         }
 
         if ($user !== null && ! $user->isActive()) {
-            return response()->json(['message' => 'This account is disabled. Contact M.Y HRMS support.', 'code' => 'ACCOUNT_DISABLED'], 403);
+            return response()->json(['message' => 'This account is disabled. Contact Short Teams support.', 'code' => 'ACCOUNT_DISABLED'], 403);
         }
 
         $user = DB::transaction(function () use ($invitation, $user, $data): User {

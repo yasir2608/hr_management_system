@@ -115,7 +115,7 @@ class Access
     }
 
     /**
-     * The active support grant when an M.Y HRMS staff member (not a member) is viewing the company.
+     * The active support grant when a Short Teams staff member (not a member) is viewing the company.
      */
     public function supportGrant(): ?SupportAccessGrant
     {

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Manual invoices M.Y HRMS raises to customers, recorded in the staff console. Any staff member can view;
+ * Manual invoices Short Teams raises to customers, recorded in the staff console. Any staff member can view;
  * operations staff create, correct and void them. Voiding keeps the record. Every change is logged.
  */
 class BillingInvoiceController extends Controller

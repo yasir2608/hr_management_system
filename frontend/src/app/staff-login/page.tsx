@@ -5,8 +5,8 @@ import type { Metadata } from "next";
  * tab title and icon. Served at admin.../login by src/proxy.ts.
  */
 export const metadata: Metadata = {
-  title: "Staff sign-in · M.Y HRMS",
-  icons: { icon: "/icon-staff.svg" },
+  title: "Staff sign-in · Short Teams",
+  icons: { icon: "/icon-staff.svg?v=2" },
 };
 
 export { default } from "../login/page";

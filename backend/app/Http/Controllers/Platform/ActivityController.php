@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Read-only log of what M.Y HRMS staff have done. Nothing here can be edited or removed.
+ * Read-only log of what Short Teams staff have done. Nothing here can be edited or removed.
  */
 class ActivityController extends Controller
 {

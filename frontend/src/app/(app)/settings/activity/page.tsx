@@ -74,7 +74,7 @@ function ActivityPage() {
       {error && <Banner tone="error">{error}</Banner>}
       {integrity && (integrity.intact
         ? <Banner tone="success">History intact: all {integrity.checked} entries checked on {formatDateTime(integrity.checked_at)}; none were changed or removed.</Banner>
-        : <Banner tone="error">The history check failed at entry {integrity.broken_entry_id} after {integrity.checked} entries. Contact M.Y HRMS support.</Banner>)}
+        : <Banner tone="error">The history check failed at entry {integrity.broken_entry_id} after {integrity.checked} entries. Contact Short Teams support.</Banner>)}
 
       <Panel>
         <div className="formgrid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>

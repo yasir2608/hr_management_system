@@ -53,7 +53,7 @@ export function ProfileTab() {
     <Form onSubmit={save}>
       {saved && <Banner tone="success">Company profile saved.</Banner>}
       {error && <Banner tone="error">{error.message}</Banner>}
-      <Panel title="Company profile" subtitle="Names and contact details used across M.Y HRMS and on documents." right={<SubmitButton className="btn primary" busyText="Saving…">Save profile</SubmitButton>}>
+      <Panel title="Company profile" subtitle="Names and contact details used across Short HR and on documents." right={<SubmitButton className="btn primary" busyText="Saving…">Save profile</SubmitButton>}>
         <div className="formgrid">
           <Field label="Trading name" required error={fieldError("name")}>
             <input className="input" value={profile.name} onChange={set("name")} />

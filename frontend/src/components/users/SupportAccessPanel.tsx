@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 
 type Grant = { id: string; staff: string; reason: string; ticket_reference: string | null; expires_at: string; revoked_at: string | null; created_at: string; active: boolean };
 
-/** Shows the company when M.Y HRMS support had access, why, and lets it end access. */
+/** Shows the company when Short Teams support had access, why, and lets it end access. */
 export function SupportAccessPanel({ canManage }: { canManage: boolean }) {
   const [grants, setGrants] = useState<Grant[]>([]);
 
@@ -28,7 +28,7 @@ export function SupportAccessPanel({ canManage }: { canManage: boolean }) {
 
   return (
     <div style={{ marginTop: 15 }}>
-      <Panel title="M.Y HRMS support access" subtitle="Support staff can only view, never change, and never see salary, bank or tax details. Every page they open is in the activity history." bodyless>
+      <Panel title="Short Teams support access" subtitle="Support staff can only view, never change, and never see salary, bank or tax details. Every page they open is in the activity history." bodyless>
         <Table headers={["Staff member", "Reason", "Opened", "Until", "Status", ""]}>
           {grants.map((grant) => (
             <tr key={grant.id}>

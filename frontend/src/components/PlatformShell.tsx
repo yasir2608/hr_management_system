@@ -18,7 +18,7 @@ export const platformNav = [
   { href: "/health", label: "System health", icon: "♥" },
 ];
 
-/** Layout for M.Y HRMS operations staff. Not tied to any one company. */
+/** Layout for Short Teams operations staff. Not tied to any one company. */
 export function PlatformShell({ children }: { children: React.ReactNode }) {
   const { status, user, signOut } = useAuth();
   const router = useRouter();
@@ -36,7 +36,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
         <div className="loadingpage">
           <div className="empty">
             <div className="emptyicon">⌑</div>
-            <h3>This area is only for M.Y HRMS operations staff</h3>
+            <h3>This area is only for Short Teams operations staff</h3>
             <a className="btn" href={`${APP_URL}/login`}>Go to your company sign-in</a>
           </div>
         </div>
@@ -49,9 +49,9 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <aside className="side">
         <div className="brand">
-          <div className="logo">MY</div>
+          <div className="logo">ST</div>
           <div>
-            <b>M.Y HRMS</b>
+            <b>Short Teams</b>
             <small>Staff console</small>
           </div>
         </div>

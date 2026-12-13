@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A company's agreed plan for a stretch of time. Managed by M.Y HRMS operations in the staff console, so it does not
+ * A company's agreed plan for a stretch of time. Managed by Short Teams operations in the staff console, so it does not
  * use the company scope; queries filter by company explicitly.
  */
 #[Fillable(['company_id', 'billing_plan_id', 'plan_name', 'price_basis', 'price', 'currency', 'billing_period', 'employee_limit', 'starts_on', 'ends_on', 'status', 'notes', 'end_reason', 'recorded_by'])]

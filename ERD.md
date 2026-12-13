@@ -1,4 +1,4 @@
-# M.Y HRMS — Core database ERD
+# Short HR — Core database ERD
 
 Scope: core tables only (tenancy, identity, access, organisation, employees, documents, activity log).
 Payroll, leave, attendance and contractors come later.

@@ -152,7 +152,7 @@ export default function EmployeeDetailPage() {
               <Detail label="Country of employment" value={countryName(summary.work_country)} />
               <Detail label="Work email" value={summary.work_email} />
               {summary.end_date && <Detail label="End date" value={formatDate(summary.end_date)} />}
-              <Detail label="M.Y HRMS account" value={summary.has_account ? "Yes" : "Not invited yet"} />
+              <Detail label="Short HR account" value={summary.has_account ? "Yes" : "Not invited yet"} />
             </div>
           </Panel>
           <div className="stack">

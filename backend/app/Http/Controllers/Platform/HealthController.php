@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Read-only system checks for M.Y HRMS staff. Nothing here changes the system; migrations are listed, never run.
+ * Read-only system checks for Short Teams staff. Nothing here changes the system; migrations are listed, never run.
  */
 class HealthController extends Controller
 {

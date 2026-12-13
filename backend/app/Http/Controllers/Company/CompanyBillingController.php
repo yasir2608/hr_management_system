@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The company's own M.Y HRMS subscription, as its administrators see it: the agreement in force, any upcoming one,
+ * The company's own Short HR subscription, as its administrators see it: the agreement in force, any upcoming one,
  * and the invoices raised to the company. Read only, always limited to the current company, and without the
  * internal notes operations keep (agreement notes, invoice notes, void reasons, payment notes, who recorded what).
  * Void invoices are left out.

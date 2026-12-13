@@ -96,7 +96,7 @@ export default function PlatformCompanyPage() {
             <Field label="Two-step sign-in"><div>{company.require_mfa ? "Required for everyone" : "Optional"}</div></Field>
           </div>
         </Panel>
-        <Panel title="Support access" subtitle="Time-limited, read-only access opened by M.Y HRMS staff." bodyless={detail.support_access.length > 0}>
+        <Panel title="Support access" subtitle="Time-limited, read-only access opened by Short Teams staff." bodyless={detail.support_access.length > 0}>
           {detail.support_access.length === 0 ? <span className="muted">No support access yet.</span> : (
             <Table headers={["Opened", "By", "Reason", ""]}>
               {detail.support_access.map((grant) => (

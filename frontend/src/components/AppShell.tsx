@@ -97,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="sidehead">
           <Link href="/dashboard" className="brand" style={{ textDecoration: "none" }}>
             <span className="logo">✦</span>
-            <span>M.Y HRMS</span>
+            <span>Short HR</span>
           </Link>
           <button type="button" className="navclose" onClick={() => setNavOpen(false)} aria-label="Close menu">×</button>
         </div>
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="content">
           {company.membership_status === "support" && (
             <div className="banner info" role="status">
-              M.Y HRMS support access · read-only until {new Date(company.support_access_until ?? "").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Every page you open is recorded for {company.name}.{" "}
+              Short Teams support access · read-only until {new Date(company.support_access_until ?? "").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Every page you open is recorded for {company.name}.{" "}
               <Link className="link" href="/support">Back to operations</Link>
             </div>
           )}

@@ -28,7 +28,7 @@ export function InvoiceStatus({ status }: { status: string }) {
   return <Badge tone={INVOICE_TONES[status] ?? "gray"} label={status.charAt(0).toUpperCase() + status.slice(1)} />;
 }
 
-/** A company's invoices from M.Y HRMS, with create, correct and void for operations staff. */
+/** A company's invoices from Short Teams, with create, correct and void for operations staff. */
 export function InvoicesPanel({ companyId }: { companyId: string }) {
   const [data, setData] = useState<{ data: BillingInvoice[]; suggestion: Suggestion | null; payment_methods: Record<string, string>; can_manage: boolean } | null>(null);
   const [editing, setEditing] = useState<BillingInvoice | "new" | null>(null);
@@ -51,7 +51,7 @@ export function InvoicesPanel({ companyId }: { companyId: string }) {
 
   return (
     <Panel
-      title="Invoices from M.Y HRMS"
+      title="Invoices from Short Teams"
       subtitle="Subscription invoices raised to this customer. Not payroll, and not contractor invoices."
       right={data.can_manage && <button className="btn soft" onClick={() => setEditing("new")}>New invoice</button>}
       bodyless={data.data.length > 0}
@@ -174,7 +174,7 @@ function RecordPayment({ companyId, invoice, methods, onClose, onSaved }: { comp
   return (
     <Modal title={`Mark ${invoice.reference} paid`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><Button className="btn primary" onClick={() => save()}>Mark paid</Button></>}>
       {error && <Banner tone="error">{error.message}</Banner>}
-      <Banner tone="info">Only mark the invoice paid once {money(invoice.amount, invoice.currency)} is confirmed received. M.Y HRMS does not collect payments itself.</Banner>
+      <Banner tone="info">Only mark the invoice paid once {money(invoice.amount, invoice.currency)} is confirmed received. Short Teams does not collect payments itself.</Banner>
       <div className="formgrid">
         <Field label="Payment received on" required error={fieldError("paid_on")}><input className="input" type="date" max={today} value={form.paid_on} onChange={(event) => setForm({ ...form, paid_on: event.target.value })} /></Field>
         <Field label="Method" required error={fieldError("payment_method")}>

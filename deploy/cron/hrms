@@ -1,4 +1,4 @@
-# M.Y HRMS scheduled tasks. Install as /etc/cron.d/hrms (owned by root, mode 644).
+# Short HR scheduled tasks. Install as /etc/cron.d/hrms (owned by root, mode 644).
 # Lines in /etc/cron.d name the user to run as.
 
 # Laravel scheduler, every minute. It runs the daily jobs in routes/console.php:

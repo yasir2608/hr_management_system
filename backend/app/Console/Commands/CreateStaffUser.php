@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Creates an M.Y HRMS staff user for the staff console, on a server where the demo seeders must never run.
+ * Creates a Short Teams staff user for the staff console, on a server where the demo seeders must never run.
  * The password is asked for and never taken as an argument, so it stays out of shell history.
  */
 #[Signature('platform:create-staff {email : Sign-in email} {name : Full name} {--role=ops : ops or support} {--billing : Allow changing billing (ops only)}')]
-#[Description('Create a staff console user (M.Y HRMS staff, not a customer)')]
+#[Description('Create a staff console user (Short Teams staff, not a customer)')]
 class CreateStaffUser extends Command
 {
     public function handle(): int

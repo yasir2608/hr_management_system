@@ -84,7 +84,7 @@ export function PreferencesTab() {
             </label>
             <label className="checkrow">
               <input type="checkbox" checked={form.attendance_enabled} onChange={(event) => setForm({ ...form, attendance_enabled: event.target.checked })} />
-              Employees clock in and out in M.Y HRMS
+              Employees clock in and out in Short HR
             </label>
           </div>
           {form.attendance_enabled && (

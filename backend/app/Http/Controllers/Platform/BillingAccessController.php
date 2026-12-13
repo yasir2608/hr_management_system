@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Which M.Y HRMS operations staff may change customer billing. Any staff member can see the list; staff who hold
+ * Which Short Teams operations staff may change customer billing. Any staff member can see the list; staff who hold
  * billing rights grant or remove them for other operations staff, with a reason. Support staff cannot hold them,
  * and the last holder cannot be removed, so billing is never left without anyone able to change it.
  */

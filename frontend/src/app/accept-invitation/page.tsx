@@ -72,7 +72,7 @@ export default function AcceptInvitationPage() {
               <input className="input" value={invitation.email} disabled />
             </Field>
             {invitation.has_account ? (
-              <Field label="Your M.Y HRMS password" error={error?.errors.password?.[0]} hint="You already have an account. Confirm it to add this company.">
+              <Field label="Your Short HR password" error={error?.errors.password?.[0]} hint="You already have an account. Confirm it to add this company.">
                 <input className="input" type="password" autoComplete="current-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
               </Field>
             ) : (
