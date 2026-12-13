@@ -14,7 +14,7 @@ use InvalidArgumentException;
 
 #[Fillable([
     'name', 'legal_name', 'country_code', 'contact_email', 'phone',
-    'address_line1', 'address_line2', 'city', 'region', 'postal_code', 'status', 'require_mfa',
+    'address_line1', 'address_line2', 'city', 'region', 'postal_code', 'status', 'require_mfa', 'started_with',
 ])]
 class Company extends Model
 {
@@ -68,12 +68,22 @@ class Company extends Model
     }
 
     /**
+     * The Short product the company first signed up for. Before the column existed every company started with
+     * Short HR, so a missing value means Short HR.
+     */
+    public function startedWith(): string
+    {
+        return $this->started_with ?? Products::HR;
+    }
+
+    /**
      * The one place that answers "may this company use product X?" as far as billing goes.
      *
-     * A company subscribed to the product may use it. Short HR is also open to a company that has never had any
-     * agreement in force: companies from before products were billed separately, and new companies whose plan
-     * operations have not recorded yet. Once any agreement has started, only a subscription to the product counts,
-     * so a company whose Short HR agreement ended, or one that only takes Ticketing, cannot use Short HR.
+     * A company subscribed to the product may use it. A company that started with Short HR also keeps Short HR until
+     * its first Short HR agreement starts, whatever other products it adds: companies from before products were
+     * billed separately, and new companies whose plan operations have not recorded yet. Once a Short HR agreement has
+     * started, only a Short HR subscription counts, so a company whose Short HR agreement ended cannot use it. A
+     * company that started with another product, such as Ticketing, needs a Short HR subscription.
      */
     public function canUse(string $product, ?CarbonImmutable $on = null): bool
     {
@@ -83,14 +93,15 @@ class Company extends Model
             return true;
         }
 
-        return $product === Products::HR && ! $this->hasStartedAnyAgreement($on);
+        return $product === Products::HR && $this->startedWith() === Products::HR && ! $this->hasStartedAgreementFor(Products::HR, $on);
     }
 
     /**
-     * Whether any agreement, for any product, had started by the date.
+     * Whether an agreement for the product had started by the date.
      */
-    public function hasStartedAnyAgreement(?CarbonImmutable $on = null): bool
+    public function hasStartedAgreementFor(string $product, ?CarbonImmutable $on = null): bool
     {
-        return $this->subscriptions()->where('starts_on', '<=', ($on ?? CarbonImmutable::today())->toDateString())->exists();
+        return $this->subscriptions()->getQuery()->forProduct($product)
+            ->where('starts_on', '<=', ($on ?? CarbonImmutable::today())->toDateString())->exists();
     }
 }

@@ -76,8 +76,27 @@ class HrProductGuardTest extends TestCase
         $this->inCompany()->getJson('/api/company/billing')->assertOk();
     }
 
-    public function test_a_company_with_only_ticketing_cannot_use_short_hr(): void
+    public function test_a_company_that_started_with_ticketing_needs_a_short_hr_agreement(): void
     {
+        $this->company->forceFill(['started_with' => 'tickets'])->save();
+        $this->agreement('tickets', '2026-06-01');
+
+        $this->assertHrClosed();
+
+        $this->agreement('hr', '2026-06-10');
+        $this->assertHrOpen();
+    }
+
+    public function test_a_short_hr_company_that_adds_ticketing_before_its_short_hr_plan_is_recorded_keeps_short_hr(): void
+    {
+        $this->agreement('tickets', '2026-06-01');
+
+        $this->assertHrOpen();
+    }
+
+    public function test_a_company_whose_short_hr_agreement_ended_stays_closed_even_with_ticketing(): void
+    {
+        $this->agreement('hr', '2026-01-01', '2026-05-31');
         $this->agreement('tickets', '2026-06-01');
 
         $this->assertHrClosed();
@@ -85,7 +104,7 @@ class HrProductGuardTest extends TestCase
 
     public function test_the_check_runs_before_records_are_looked_up(): void
     {
-        $this->agreement('tickets', '2026-06-01');
+        $this->company->forceFill(['started_with' => 'tickets'])->save();
 
         $this->inCompany()->getJson('/api/employees/01JZZZZZZZZZZZZZZZZZZZZZZZ')->assertForbidden()->assertJsonPath('code', 'PRODUCT_NOT_SUBSCRIBED');
     }

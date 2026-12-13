@@ -84,6 +84,7 @@ class ProductAccessTest extends TestCase
 
     public function test_a_company_with_only_ticketing_can_manage_who_uses_it(): void
     {
+        $this->company->forceFill(['started_with' => 'tickets'])->save();
         $this->subscribe('tickets');
 
         $this->inCompany()->getJson('/api/company')->assertForbidden();
