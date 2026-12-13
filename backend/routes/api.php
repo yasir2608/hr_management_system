@@ -109,17 +109,19 @@ Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendLink'
 Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1');
 
 // "Sign in with Short" for other Short apps (Short Ticketing): the app's server exchanges a one-time code for tokens
-// (or renews them), then reads who signed in with the access token.
-Route::post('/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:30,1');
+// (or renews them), then reads who signed in with the access token. An app's one server calls these for all of its
+// users, so the limit (per address) is far above what one person would need. The named counters keep account syncing
+// from using up the sign-in allowance: limits without a name all share one counter per address.
+Route::post('/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle:300,1,short-sign-in');
 Route::get('/oauth/userinfo', [ShortSignInController::class, 'userInfo'])->middleware(['short.app', 'throttle:120,1']);
 // Signing out of an app: its server revokes its tokens, then Short HR's sign-out page ends the shared sign-in and
 // asks where to send the person back.
-Route::post('/oauth/revoke', [ShortSignInController::class, 'revoke'])->middleware('throttle:30,1');
+Route::post('/oauth/revoke', [ShortSignInController::class, 'revoke'])->middleware('throttle:300,1,short-sign-in');
 Route::get('/oauth/sign-out-return', [ShortSignInController::class, 'signOutReturn'])->middleware('throttle:30,1');
 
 // Accounts API for other Short apps, app to app with the app's own token (client credentials): the companies that
 // have the app's product and their people with access to it.
-Route::middleware(['short.app.server', 'throttle:600,1'])->prefix('accounts')->group(function (): void {
+Route::middleware(['short.app.server', 'throttle:600,1,short-accounts'])->prefix('accounts')->group(function (): void {
     Route::get('/companies', [AccountsController::class, 'companies']);
     Route::get('/companies/{company}', [AccountsController::class, 'company']);
     Route::get('/companies/{company}/people', [AccountsController::class, 'people']);
