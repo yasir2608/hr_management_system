@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\CompanyUser;
 use App\Models\SupportAccessGrant;
 use App\Models\User;
+use App\Support\Products;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,16 +33,21 @@ class SessionUserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'platform_role' => $this->platform_role,
-            'companies' => $memberships->toBase()->map(fn (CompanyUser $membership): array => [
-                'id' => $membership->company->id,
-                'name' => $membership->company->name,
-                'country_code' => $membership->company->country_code,
-                // A company can be listed but not entered; the picker explains why.
-                'can_enter' => $membership->isActive() && $membership->company->isActive(),
-                'membership_status' => $membership->status,
-                'company_status' => $membership->company->status,
-                'support_access_until' => null,
-            ])->merge($this->supportCompanies($memberships->pluck('company_id')->all()))->all(),
+            'companies' => $memberships->toBase()->map(function (CompanyUser $membership): array {
+                $hasHr = $membership->company->canUse(Products::HR);
+
+                return [
+                    'id' => $membership->company->id,
+                    'name' => $membership->company->name,
+                    'country_code' => $membership->company->country_code,
+                    // A company can be listed but not entered; the picker explains why.
+                    'can_enter' => $membership->isActive() && $membership->company->isActive() && $hasHr,
+                    'has_hr' => $hasHr,
+                    'membership_status' => $membership->status,
+                    'company_status' => $membership->company->status,
+                    'support_access_until' => null,
+                ];
+            })->merge($this->supportCompanies($memberships->pluck('company_id')->all()))->all(),
         ];
     }
 
@@ -62,15 +68,20 @@ class SessionUserResource extends JsonResource
             ->whereNotIn('company_id', $memberCompanyIds)
             ->get()
             ->unique('company_id')
-            ->map(fn (SupportAccessGrant $grant): array => [
-                'id' => $grant->company->id,
-                'name' => $grant->company->name,
-                'country_code' => $grant->company->country_code,
-                'can_enter' => true,
-                'membership_status' => 'support',
-                'company_status' => $grant->company->status,
-                'support_access_until' => $grant->expires_at,
-            ])
+            ->map(function (SupportAccessGrant $grant): array {
+                $hasHr = $grant->company->canUse(Products::HR);
+
+                return [
+                    'id' => $grant->company->id,
+                    'name' => $grant->company->name,
+                    'country_code' => $grant->company->country_code,
+                    'can_enter' => $hasHr,
+                    'has_hr' => $hasHr,
+                    'membership_status' => 'support',
+                    'company_status' => $grant->company->status,
+                    'support_access_until' => $grant->expires_at,
+                ];
+            })
             ->values()
             ->all();
     }
