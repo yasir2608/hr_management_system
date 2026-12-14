@@ -118,6 +118,7 @@ class AccountsApiTest extends TestCase
             'country_code' => $this->company->country_code,
             'timezone' => 'Asia/Karachi',
             'status' => 'active',
+            'products' => ['tickets'],
             'subscription' => ['product' => 'tickets', 'in_use' => true, 'state' => 'unbilled', 'current' => null, 'upcoming' => null],
         ]]);
 
@@ -149,6 +150,14 @@ class AccountsApiTest extends TestCase
         $this->asApp("/companies/{$this->company->id}", $this->appToken($messaging))->assertForbidden();
     }
 
+    public function test_a_company_says_which_short_products_it_can_use(): void
+    {
+        $both = Company::factory()->create(['name' => 'Short HR Co', 'started_with' => 'hr']);
+        $this->agreement($both, 'tickets');
+
+        $this->asApp("/companies/{$both->id}")->assertOk()->assertJsonPath('data.products', ['hr', 'tickets']);
+    }
+
     public function test_the_company_list_holds_only_companies_with_ticketing_and_their_status(): void
     {
         $hrOnly = Company::factory()->create(['name' => 'Short HR Co']);
@@ -167,6 +176,8 @@ class AccountsApiTest extends TestCase
         ], $companies['Added Ticketing']['subscription']['current']);
         $this->assertEquals(['state' => 'not_subscribed', 'in_use' => false], collect($companies['Dropped Ticketing']['subscription'])->only(['state', 'in_use'])->all());
         $this->assertSame('suspended', $companies['Suspended Co']['status']);
+        $this->assertSame([], $companies['Suspended Co']['products']);
+        $this->assertSame(['hr'], $companies['Dropped Ticketing']['products']);
         $this->assertFalse($companies['Suspended Co']['subscription']['in_use']);
 
         // Prices and internal notes stay in Short HR.
