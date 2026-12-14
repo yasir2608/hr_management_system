@@ -9,6 +9,8 @@ use App\Models\CompanySubscription;
 use App\Models\CompanyUser;
 use App\Models\ProductAccess;
 use App\Models\User;
+use App\Models\WorkShift;
+use App\Tenancy\CurrentCompany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
@@ -119,6 +121,7 @@ class AccountsApiTest extends TestCase
             'timezone' => 'Asia/Karachi',
             'status' => 'active',
             'products' => ['tickets'],
+            'working_time' => null,
             'subscription' => ['product' => 'tickets', 'in_use' => true, 'state' => 'unbilled', 'current' => null, 'upcoming' => null],
         ]]);
 
@@ -156,6 +159,24 @@ class AccountsApiTest extends TestCase
         $this->agreement($both, 'tickets');
 
         $this->asApp("/companies/{$both->id}")->assertOk()->assertJsonPath('data.products', ['hr', 'tickets']);
+    }
+
+    public function test_a_company_with_short_hr_shares_its_working_week(): void
+    {
+        $both = Company::factory()->create(['name' => 'Short HR Co', 'started_with' => 'hr']);
+        $this->agreement($both, 'tickets');
+        $this->asApp("/companies/{$both->id}")->assertOk()->assertJsonPath('data.working_time', null);
+
+        app(CurrentCompany::class)->runAs($both, fn () => CompanySetting::query()->create(['timezone' => 'Europe/London', 'currency_code' => 'GBP', 'work_days' => [1, 2, 3, 4]]));
+        $this->asApp("/companies/{$both->id}")->assertJsonPath('data.working_time', ['days' => [1, 2, 3, 4], 'start' => null, 'end' => null]);
+
+        app(CurrentCompany::class)->runAs($both, function (): void {
+            WorkShift::query()->create(['name' => 'Day', 'is_default' => true])->setRules(
+                ['start_time' => '08:30', 'end_time' => '16:30', 'late_grace_minutes' => 0, 'break_minutes' => 0, 'early_leave_grace_minutes' => 0, 'follows_daylight_saving' => true],
+                null,
+            );
+        });
+        $this->asApp("/companies/{$both->id}")->assertJsonPath('data.working_time', ['days' => [1, 2, 3, 4], 'start' => '08:30', 'end' => '16:30']);
     }
 
     public function test_the_company_list_holds_only_companies_with_ticketing_and_their_status(): void
