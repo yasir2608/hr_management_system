@@ -60,6 +60,8 @@ class ShortAccounts
             'timezone' => $timezone,
             // active | suspended (by Short Teams). A suspended company may not use any Short product.
             'status' => $company->status,
+            // Every Short product the company can use now, so an app's product switcher offers only those.
+            'products' => $company->isActive() ? $company->productsInUse($on) : [],
             'subscription' => [
                 'product' => $product,
                 'in_use' => $status['in_use'] && $company->isActive(),
