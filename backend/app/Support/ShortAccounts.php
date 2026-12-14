@@ -9,14 +9,15 @@ use App\Models\CompanyUser;
 use App\Models\ProductAccess;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Models\WorkShift;
 use App\Tenancy\CurrentCompany;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What another Short app (Short Ticketing, later Short Messaging) may see of the accounts Short HR keeps for the whole
- * suite: the companies that have its product, and the people in them who were given access to it. Nothing else of
- * Short HR (employees, payroll, prices) is shared. Used by the accounts API.
+ * suite: the companies that have its product, and the people in them who were given access to it, with the company's
+ * working days and hours. Nothing else of Short HR (employees, payroll, prices) is shared. Used by the accounts API.
  */
 class ShortAccounts
 {
@@ -51,6 +52,7 @@ class ShortAccounts
         $on ??= CarbonImmutable::today();
         $status = $company->productStatus($product, $on);
         $timezone = $this->currentCompany->runAs($company, fn (): ?string => CompanySetting::query()->value('timezone'));
+        $products = $company->isActive() ? $company->productsInUse($on) : [];
 
         return [
             'id' => $company->id,
@@ -61,7 +63,9 @@ class ShortAccounts
             // active | suspended (by Short Teams). A suspended company may not use any Short product.
             'status' => $company->status,
             // Every Short product the company can use now, so an app's product switcher offers only those.
-            'products' => $company->isActive() ? $company->productsInUse($on) : [],
+            'products' => $products,
+            // Null unless the company keeps its working week in Short HR.
+            'working_time' => in_array(Products::HR, $products, true) ? $this->workingTime($company, $on) : null,
             'subscription' => [
                 'product' => $product,
                 'in_use' => $status['in_use'] && $company->isActive(),
@@ -70,6 +74,29 @@ class ShortAccounts
                 'upcoming' => $status['upcoming'] ? self::agreement($status['upcoming'], $on) : null,
             ],
         ];
+    }
+
+    /**
+     * The company's working days, with the hours of its default shift. The hours are null when there is no default
+     * shift, or it runs past midnight.
+     *
+     * @return array{days: list<int>, start: ?string, end: ?string}|null
+     */
+    private function workingTime(Company $company, CarbonImmutable $on): ?array
+    {
+        return $this->currentCompany->runAs($company, function () use ($on): ?array {
+            $days = CompanySetting::current()?->work_days;
+            if (! $days) {
+                return null;
+            }
+
+            $hours = WorkShift::query()->where('is_default', true)->where('is_active', true)->first()?->versionOn($on->toDateString());
+            $start = $hours === null ? null : substr($hours->start_time, 0, 5);
+            $end = $hours === null ? null : substr($hours->end_time, 0, 5);
+            $usable = $start !== null && $end > $start;
+
+            return ['days' => array_values(array_map('intval', $days)), 'start' => $usable ? $start : null, 'end' => $usable ? $end : null];
+        });
     }
 
     /**
